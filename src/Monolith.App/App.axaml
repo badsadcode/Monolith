@@ -1,0 +1,14 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Monolith.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <!-- Violet accent everywhere Fluent uses the system accent (selection, focus, combo boxes). -->
+        <ColorPaletteResources x:Key="Dark" Accent="#8B5CF6" RegionColor="#0E0D17" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://Monolith/Styles/Theme.axaml" />
+  </Application.Styles>
+</Application>

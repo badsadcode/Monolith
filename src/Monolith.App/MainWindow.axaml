@@ -1,0 +1,198 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vp="using:Monolith.App.Viewport"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        x:Class="Monolith.App.MainWindow"
+        Title="Monolith"
+        Width="1440" Height="880" MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True">
+
+  <Grid RowDefinitions="44,Auto,*,28">
+
+    <!-- ===== Title bar: logo + main menu. Empty space drags the window. ===== -->
+    <Border Grid.Row="0" Name="TitleBar" Background="{StaticResource WindowBrush}"
+            chrome:WindowDecorationProperties.ElementRole="TitleBar">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0" Spacing="10">
+        <PathIcon Data="M3,21V3L12,11.5L21,3V21H17V12L12,17L7,12V21Z" Width="22" Height="22"
+                  Foreground="{StaticResource AccentLightBrush}" />
+        <TextBlock Text="MONOLITH" FontWeight="Bold" FontSize="15" LetterSpacing="2" VerticalAlignment="Center" />
+        <Border Width="1" Height="18" Background="{StaticResource LineBrush}" Margin="8,0" />
+        <Menu Classes="top" VerticalAlignment="Center" chrome:WindowDecorationProperties.ElementRole="User">
+          <MenuItem Header="File">
+            <MenuItem Header="New" IsEnabled="False" InputGesture="Ctrl+N" />
+            <MenuItem Header="Open…" IsEnabled="False" InputGesture="Ctrl+O" />
+            <MenuItem Header="Save" IsEnabled="False" InputGesture="Ctrl+S" />
+            <Separator />
+            <MenuItem Header="Import" IsEnabled="False" />
+            <MenuItem Header="Export" IsEnabled="False" />
+            <Separator />
+            <MenuItem Header="Quit" Click="Quit_Click" InputGesture="Ctrl+Q" />
+          </MenuItem>
+          <MenuItem Header="Edit">
+            <MenuItem Header="Undo" IsEnabled="False" InputGesture="Ctrl+Z" />
+            <MenuItem Header="Redo" IsEnabled="False" InputGesture="Ctrl+Shift+Z" />
+            <Separator />
+            <MenuItem Header="Preferences…" IsEnabled="False" />
+          </MenuItem>
+          <MenuItem Header="View">
+            <MenuItem Header="Frame All" Click="FrameAll_Click" InputGesture="Home" />
+            <Separator />
+            <MenuItem Header="Front" Click="ViewFront_Click" InputGesture="NumPad1" />
+            <MenuItem Header="Right" Click="ViewRight_Click" InputGesture="NumPad3" />
+            <MenuItem Header="Top" Click="ViewTop_Click" InputGesture="NumPad7" />
+          </MenuItem>
+          <MenuItem Header="Add" IsEnabled="False" />
+          <MenuItem Header="Mesh" IsEnabled="False" />
+          <MenuItem Header="UV" IsEnabled="False" />
+          <MenuItem Header="Texture" IsEnabled="False" />
+          <MenuItem Header="Help">
+            <MenuItem Header="About Monolith" Click="About_Click" />
+          </MenuItem>
+        </Menu>
+      </StackPanel>
+    </Border>
+
+    <!-- ===== Workspace tabs ===== -->
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="12,4,12,8">
+      <RadioButton Classes="workspace" GroupName="ws" IsChecked="True" Content="Modeling" />
+      <RadioButton Classes="workspace" GroupName="ws" Content="Sculpting" />
+      <RadioButton Classes="workspace" GroupName="ws" Content="UV Editing" />
+      <RadioButton Classes="workspace" GroupName="ws" Content="Texturing" />
+      <RadioButton Classes="workspace" GroupName="ws" Content="Shading" />
+      <RadioButton Classes="workspace" GroupName="ws" IsEnabled="False">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="Animation" />
+          <Border Classes="pill"><TextBlock Text="Soon" /></Border>
+        </StackPanel>
+      </RadioButton>
+    </StackPanel>
+
+    <!-- ===== Main area: tools | viewport | side panel ===== -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,320" Margin="12,0,12,8">
+
+      <!-- Tool strip -->
+      <Border Grid.Column="0" Classes="panel" Padding="5" Margin="0,0,8,0" VerticalAlignment="Stretch">
+        <StackPanel>
+          <RadioButton Classes="tool" GroupName="tool" IsChecked="True" Content="{StaticResource IconSelect}" ToolTip.Tip="Select" />
+          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconBox}" ToolTip.Tip="Box select" />
+          <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
+          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconMove}" ToolTip.Tip="Move (G)" />
+          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconRotate}" ToolTip.Tip="Rotate (R)" />
+          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconScale}" ToolTip.Tip="Scale (S)" />
+          <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
+          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconCube}" ToolTip.Tip="Add cube" />
+          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconBrush}" ToolTip.Tip="Paint" />
+        </StackPanel>
+      </Border>
+
+      <!-- Viewport card -->
+      <Border Grid.Column="1" Classes="panel" ClipToBounds="True">
+        <Grid RowDefinitions="40,*">
+          <Border Grid.Row="0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="8,0">
+            <DockPanel VerticalAlignment="Center">
+              <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2">
+                <ComboBox SelectedIndex="0" MinWidth="140" Margin="0,0,8,0">
+                  <ComboBoxItem Content="Object Mode" />
+                  <ComboBoxItem Content="Edit Mode" IsEnabled="False" />
+                  <ComboBoxItem Content="Sculpt Mode" IsEnabled="False" />
+                </ComboBox>
+                <Button Classes="flat" Content="View" Click="FrameAll_Click" ToolTip.Tip="Frame all (Home)" />
+                <Button Classes="flat" Content="Select" IsEnabled="False" />
+                <Button Classes="flat" Content="Add" IsEnabled="False" />
+                <Button Classes="flat" Content="Mesh" IsEnabled="False" />
+              </StackPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                <TextBlock Text="Solid" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <Ellipse Width="14" Height="14" Fill="{StaticResource AccentLightBrush}" />
+                <Ellipse Width="14" Height="14" Fill="{StaticResource LineBrush}" />
+                <Ellipse Width="14" Height="14" Fill="{StaticResource LineBrush}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <vp:ViewportControl Grid.Row="1" Name="Viewport" />
+
+          <!-- Overlays drawn on top of the 3D view -->
+          <StackPanel Grid.Row="1" Margin="14,10" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+            <TextBlock Text="User Perspective" FontWeight="SemiBold" />
+            <TextBlock Text="(1) Scene Collection | Cube" Classes="muted" FontSize="12" />
+          </StackPanel>
+          <TextBlock Grid.Row="1" Name="ViewportHint" Margin="14,10" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                     IsHitTestVisible="False" Classes="muted" FontSize="12"
+                     Text="Middle drag / Alt+Left: orbit   ·   Shift+Middle: pan   ·   Wheel: zoom   ·   Home: frame   ·   Numpad 1/3/7: views" />
+          <Border Grid.Row="1" Name="ViewportError" IsVisible="False" Classes="panel" Padding="18" MaxWidth="520"
+                  HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="6">
+              <TextBlock Text="The 3D viewport couldn't start" FontWeight="SemiBold" FontSize="15" />
+              <TextBlock Name="ViewportErrorText" TextWrapping="Wrap" Classes="muted" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+
+      <GridSplitter Grid.Column="2" Width="8" Background="Transparent" ResizeDirection="Columns" />
+
+      <!-- Side panel: outliner + properties -->
+      <Grid Grid.Column="3" RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="panel" Padding="10" Margin="0,0,0,8">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Scene" Classes="section" Margin="4,0,0,2" />
+            <TreeView>
+              <TreeViewItem IsExpanded="True">
+                <TreeViewItem.Header>
+                  <TextBlock Text="Scene Collection" />
+                </TreeViewItem.Header>
+                <TreeViewItem IsSelected="True">
+                  <TreeViewItem.Header>
+                    <DockPanel>
+                      <PathIcon DockPanel.Dock="Right" Data="{StaticResource IconEye}" Width="14" Height="14" Foreground="{StaticResource MutedBrush}" Margin="8,0" />
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconCube}" Width="14" Height="14" Foreground="{StaticResource AccentLightBrush}" />
+                        <TextBlock Text="Cube" />
+                      </StackPanel>
+                    </DockPanel>
+                  </TreeViewItem.Header>
+                </TreeViewItem>
+              </TreeViewItem>
+            </TreeView>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Classes="panel" Padding="14">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Object" Classes="section" />
+            <Grid ColumnDefinitions="90,*,*,*" RowDefinitions="Auto,Auto,Auto" >
+              <Grid.Styles>
+                <Style Selector="TextBox.value"><Setter Property="Margin" Value="3" /><Setter Property="IsReadOnly" Value="True" /></Style>
+                <Style Selector="TextBlock.label"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Foreground" Value="{StaticResource MutedBrush}" /></Style>
+              </Grid.Styles>
+              <TextBlock Grid.Row="0" Classes="label" Text="Location" />
+              <TextBox Grid.Row="0" Grid.Column="1" Classes="value" Text="0 m" />
+              <TextBox Grid.Row="0" Grid.Column="2" Classes="value" Text="1 m" />
+              <TextBox Grid.Row="0" Grid.Column="3" Classes="value" Text="0 m" />
+              <TextBlock Grid.Row="1" Classes="label" Text="Rotation" />
+              <TextBox Grid.Row="1" Grid.Column="1" Classes="value" Text="0°" />
+              <TextBox Grid.Row="1" Grid.Column="2" Classes="value" Text="0°" />
+              <TextBox Grid.Row="1" Grid.Column="3" Classes="value" Text="0°" />
+              <TextBlock Grid.Row="2" Classes="label" Text="Scale" />
+              <TextBox Grid.Row="2" Grid.Column="1" Classes="value" Text="1" />
+              <TextBox Grid.Row="2" Grid.Column="2" Classes="value" Text="1" />
+              <TextBox Grid.Row="2" Grid.Column="3" Classes="value" Text="1" />
+            </Grid>
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="Read-only for now. Editing comes with the selection and transform tools." />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- ===== Status bar ===== -->
+    <Border Grid.Row="3" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="14,0">
+      <DockPanel VerticalAlignment="Center">
+        <TextBlock DockPanel.Dock="Right" Name="GlInfoText" Classes="muted" FontSize="12" />
+        <TextBlock Name="StatsText" Classes="muted" FontSize="12" />
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

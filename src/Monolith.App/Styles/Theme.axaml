@@ -1,0 +1,180 @@
+<!-- Monolith look: dark navy panels, violet accent. Palette follows Noor's mockup. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Styles.Resources>
+    <Color x:Key="WindowColor">#0E0D17</Color>
+    <Color x:Key="PanelColor">#171527</Color>
+    <Color x:Key="PanelRaisedColor">#1F1C33</Color>
+    <Color x:Key="LineColor">#2B2747</Color>
+    <Color x:Key="TextColor">#ECE9F7</Color>
+    <Color x:Key="MutedColor">#9C96B8</Color>
+    <Color x:Key="AccentColor">#8B5CF6</Color>
+    <Color x:Key="AccentLightColor">#A78BFA</Color>
+
+    <SolidColorBrush x:Key="WindowBrush" Color="{StaticResource WindowColor}" />
+    <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
+    <SolidColorBrush x:Key="PanelRaisedBrush" Color="{StaticResource PanelRaisedColor}" />
+    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
+    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentLightBrush" Color="{StaticResource AccentLightColor}" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#8B5CF6" Opacity="0.18" />
+
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Offset="0" Color="#7C3AED" />
+      <GradientStop Offset="1" Color="#A855F7" />
+    </LinearGradientBrush>
+
+    <!-- Fluent theme overrides so menus, tooltips and inputs match. -->
+    <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{StaticResource PanelRaisedColor}" />
+    <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="{StaticResource LineColor}" />
+    <SolidColorBrush x:Key="ToolTipBackground" Color="{StaticResource PanelRaisedColor}" />
+    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{StaticResource LineColor}" />
+
+    <!-- Toolbar icons, 24x24 design grid. -->
+    <StreamGeometry x:Key="IconSelect">M5,2 L19,12.5 L12.4,13.6 L9.2,20.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconBox">F0 M3,3 H21 V21 H3 Z M5,5 V19 H19 V5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconMove">M12,1.5 L15.5,5 H13 V11 H19 V8.5 L22.5,12 L19,15.5 V13 H13 V19 H15.5 L12,22.5 L8.5,19 H11 V13 H5 V15.5 L1.5,12 L5,8.5 V11 H11 V5 H8.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconRotate">F0 M12,2 A10,10 0 1 0 12.01,2 Z M12,4.5 A7.5,7.5 0 1 1 11.99,4.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconScale">M3,3 H11 V5 H6.4 L19,17.6 V13 H21 V21 H13 V19 H17.6 L5,6.4 V11 H3 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconCube">F0 M12,1.5 L21.5,7 V17 L12,22.5 L2.5,17 V7 Z M12,3.8 L5.4,7.6 L12,11.4 L18.6,7.6 Z M4.5,9.3 V15.9 L11,19.6 V13.1 Z M13,13.1 V19.6 L19.5,15.9 V9.3 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconBrush">M20.7,3.3 C19.9,2.5 18.6,2.5 17.8,3.3 L9.5,11.6 L12.4,14.5 L20.7,6.2 C21.5,5.4 21.5,4.1 20.7,3.3 Z M8.1,13 C6,13 4.5,14.5 4.5,16.6 C4.5,18 3.6,19 2.5,19.5 C3.6,20.9 5.3,21.5 7,21.5 C9.8,21.5 11.5,19.4 11.5,16.9 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconEye">F0 M12,5 C6.5,5 2.7,9.4 1.5,12 C2.7,14.6 6.5,19 12,19 C17.5,19 21.3,14.6 22.5,12 C21.3,9.4 17.5,5 12,5 Z M12,8.5 A3.5,3.5 0 1 0 12.01,8.5 Z</StreamGeometry>
+  </Styles.Resources>
+
+  <!-- Our own title bar shows the logo and name, so Avalonia's drawn chrome keeps only
+       minimise / maximise / close: hide its title text and the fullscreen button. -->
+  <!-- The decorations template toggles IsVisible itself, so fade it out instead. -->
+  <Style Selector="Panel#PART_TitleTextPanel, TextBlock#PART_PopoverTitleText">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="Button#PART_FullScreenButton, Button#PART_PopoverFullScreenButton">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{StaticResource WindowBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+  <!-- Rounded panel card -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+
+  <!-- Top menu -->
+  <Style Selector="Menu.top > MenuItem">
+    <Setter Property="Padding" Value="11,6" />
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <!-- Workspace tabs (Modeling, Sculpting, ...) -->
+  <Style Selector="RadioButton.workspace">
+    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="16,7" />
+    <Setter Property="Margin" Value="0,0,4,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bg" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.workspace:pointerover">
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Background" Value="{StaticResource PanelRaisedBrush}" />
+  </Style>
+  <Style Selector="RadioButton.workspace:checked">
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+  </Style>
+  <Style Selector="RadioButton.workspace:disabled">
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+
+  <!-- Left tool strip -->
+  <Style Selector="RadioButton.tool">
+    <Setter Property="Width" Value="38" />
+    <Setter Property="Height" Value="38" />
+    <Setter Property="Margin" Value="0,2" />
+    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="8">
+          <PathIcon Data="{TemplateBinding Content}" Width="18" Height="18" Foreground="{TemplateBinding Foreground}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.tool:pointerover">
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Background" Value="{StaticResource PanelRaisedBrush}" />
+  </Style>
+  <Style Selector="RadioButton.tool:checked">
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+  <!-- Small "Soon" pill -->
+  <Style Selector="Border.pill">
+    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="7,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.pill > TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{StaticResource AccentLightBrush}" />
+  </Style>
+
+  <!-- Flat buttons in the viewport header -->
+  <Style Selector="Button.flat">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <Style Selector="Button.flat:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- Property rows -->
+  <Style Selector="TextBox.value">
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Background" Value="{StaticResource PanelRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="HorizontalContentAlignment" Value="Right" />
+  </Style>
+
+  <!-- Outliner rows -->
+  <Style Selector="TreeViewItem">
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+</Styles>
