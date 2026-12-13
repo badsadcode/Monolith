@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Monolith.Core.Geometry;
+using Monolith.Rendering;
 
 namespace Monolith.App;
 
@@ -28,6 +29,19 @@ public partial class MainWindow : Window
             ViewportHint.IsVisible = false;
         });
     }
+
+    private void GridToggle_Click(object? sender, RoutedEventArgs e) =>
+        Viewport.ShowGrid = GridToggle.IsChecked == true;
+
+    // The View menu entry flips the header toggle so both stay in sync.
+    private void ToggleGrid_Click(object? sender, RoutedEventArgs e)
+    {
+        GridToggle.IsChecked = !(GridToggle.IsChecked == true);
+        Viewport.ShowGrid = GridToggle.IsChecked == true;
+    }
+
+    private void Shading_Click(object? sender, RoutedEventArgs e) =>
+        Viewport.Shading = WireframeButton.IsChecked == true ? ShadingMode.Wireframe : ShadingMode.Solid;
 
     private void Quit_Click(object? sender, RoutedEventArgs e) => Close();
     private void FrameAll_Click(object? sender, RoutedEventArgs e) => Viewport.FrameModel();

@@ -8,11 +8,19 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AssemblyName>Monolith</AssemblyName>
     <RootNamespace>Monolith.App</RootNamespace>
+    <ApplicationIcon>..\..\assets\app\monolith.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Monolith.Core\Monolith.Core.csproj" />
     <ProjectReference Include="..\Monolith.Rendering\Monolith.Rendering.csproj" />
+  </ItemGroup>
+
+  <!-- Icons live in /assets (Sparky's pack, the single source of truth) and are embedded
+       as avares://Monolith/Assets/Icons/<name>.svg and avares://Monolith/Assets/App/<file>. -->
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\assets\icons\*.svg" Link="Assets\Icons\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\..\assets\app\*.png;..\..\assets\app\*.ico" Link="Assets\App\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

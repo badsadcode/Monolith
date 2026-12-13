@@ -13,6 +13,7 @@ Familiar if you know Blender, without the parts a game artist never touches.
 | Path | What |
 |---|---|
 | `docs/` | Design documents and the feature catalogue |
+| `assets/` | Sparky's icon pack: `icons/*.svg` (UI icons, embedded in the app), `app/` (app icon), contact sheet |
 | `src/Monolith.Core/` | Geometry, scene and camera math. No UI, no GPU |
 | `src/Monolith.Rendering/` | OpenGL viewport renderer (Silk.NET). Knows nothing about the UI toolkit |
 | `src/Monolith.App/` | The desktop app (Avalonia 12, .NET 10) |

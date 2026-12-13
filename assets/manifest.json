@@ -1,0 +1,926 @@
+{
+  "title": "Monolith Icon Pack",
+  "viewBox": "0 0 24 24",
+  "icons": [
+    {
+      "id": "tool-select",
+      "name": "Select",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-select.svg",
+      "tintable": true,
+      "notes": "Classic mouse cursor arrow"
+    },
+    {
+      "id": "tool-select-box",
+      "name": "Box select",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-select-box.svg",
+      "tintable": true,
+      "notes": "Dashed rectangle, maybe with a small cursor in the corner"
+    },
+    {
+      "id": "tool-select-lasso",
+      "name": "Lasso select",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-select-lasso.svg",
+      "tintable": true,
+      "notes": "Freehand dashed loop"
+    },
+    {
+      "id": "tool-move",
+      "name": "Move",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-move.svg",
+      "tintable": true,
+      "notes": "Four-way arrow cross"
+    },
+    {
+      "id": "tool-rotate",
+      "name": "Rotate",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-rotate.svg",
+      "tintable": true,
+      "notes": "Circular arrow (about ¾ of a circle with an arrowhead)"
+    },
+    {
+      "id": "tool-scale",
+      "name": "Scale",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-scale.svg",
+      "tintable": true,
+      "notes": "Diagonal two-headed arrow from a small square to a big corner"
+    },
+    {
+      "id": "tool-transform",
+      "name": "Transform",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-transform.svg",
+      "tintable": true,
+      "notes": "Combination of the three above, simplified"
+    },
+    {
+      "id": "tool-add-primitive",
+      "name": "Add object",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-add-primitive.svg",
+      "tintable": true,
+      "notes": "Cube with a small \"+\" badge"
+    },
+    {
+      "id": "tool-paint",
+      "name": "Paint",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-paint.svg",
+      "tintable": true,
+      "notes": "Paint brush"
+    },
+    {
+      "id": "tool-measure",
+      "name": "Measure",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-measure.svg",
+      "tintable": true,
+      "notes": "Ruler or measuring tape"
+    },
+    {
+      "id": "tool-annotate",
+      "name": "Annotate",
+      "section": 1,
+      "group": "Toolbar",
+      "priority": "first",
+      "svg": "icons/tool-annotate.svg",
+      "tintable": true,
+      "notes": "Pencil leaving a squiggle"
+    },
+    {
+      "id": "tool-extrude",
+      "name": "Extrude",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-extrude.svg",
+      "tintable": true,
+      "notes": "A face being pulled out of a box, arrow pointing outwards"
+    },
+    {
+      "id": "tool-inset",
+      "name": "Inset",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-inset.svg",
+      "tintable": true,
+      "notes": "A square face with a smaller square inside it"
+    },
+    {
+      "id": "tool-bevel",
+      "name": "Bevel",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-bevel.svg",
+      "tintable": true,
+      "notes": "A cube corner/edge that's been chamfered (cut at an angle)"
+    },
+    {
+      "id": "tool-loop-cut",
+      "name": "Loop cut",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-loop-cut.svg",
+      "tintable": true,
+      "notes": "A box with a highlighted ring line going around its middle"
+    },
+    {
+      "id": "tool-knife",
+      "name": "Knife",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-knife.svg",
+      "tintable": true,
+      "notes": "A knife blade cutting a line across a face"
+    },
+    {
+      "id": "tool-bridge",
+      "name": "Bridge",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-bridge.svg",
+      "tintable": true,
+      "notes": "Two edge loops joined by faces"
+    },
+    {
+      "id": "tool-merge",
+      "name": "Merge",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-merge.svg",
+      "tintable": true,
+      "notes": "Two dots converging into one"
+    },
+    {
+      "id": "tool-dissolve",
+      "name": "Dissolve",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-dissolve.svg",
+      "tintable": true,
+      "notes": "A face/edge fading out (dashed or broken lines)"
+    },
+    {
+      "id": "tool-subdivide",
+      "name": "Subdivide",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-subdivide.svg",
+      "tintable": true,
+      "notes": "Square split into a 2 × 2 grid"
+    },
+    {
+      "id": "tool-fill",
+      "name": "Fill",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-fill.svg",
+      "tintable": true,
+      "notes": "Open outline being filled with a face"
+    },
+    {
+      "id": "tool-boolean",
+      "name": "Boolean",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-boolean.svg",
+      "tintable": true,
+      "notes": "Two overlapping shapes, one subtracted from the other"
+    },
+    {
+      "id": "tool-mirror",
+      "name": "Mirror / symmetry",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-mirror.svg",
+      "tintable": true,
+      "notes": "Shape reflected across a dashed centre line"
+    },
+    {
+      "id": "tool-snap",
+      "name": "Snapping",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-snap.svg",
+      "tintable": true,
+      "notes": "Magnet"
+    },
+    {
+      "id": "tool-proportional",
+      "name": "Proportional editing",
+      "section": 2,
+      "group": "Mesh editing",
+      "priority": "full_pack",
+      "svg": "icons/tool-proportional.svg",
+      "tintable": true,
+      "notes": "Concentric circles / soft falloff"
+    },
+    {
+      "id": "select-vertex",
+      "name": "Vertex select mode",
+      "section": 3,
+      "group": "Selection modes",
+      "priority": "first",
+      "svg": "icons/select-vertex.svg",
+      "tintable": true,
+      "notes": "Cube outline with one corner dot highlighted (filled)"
+    },
+    {
+      "id": "select-edge",
+      "name": "Edge select mode",
+      "section": 3,
+      "group": "Selection modes",
+      "priority": "first",
+      "svg": "icons/select-edge.svg",
+      "tintable": true,
+      "notes": "Cube outline with one edge highlighted (thicker)"
+    },
+    {
+      "id": "select-face",
+      "name": "Face select mode",
+      "section": 3,
+      "group": "Selection modes",
+      "priority": "first",
+      "svg": "icons/select-face.svg",
+      "tintable": true,
+      "notes": "Cube outline with one face highlighted (filled)"
+    },
+    {
+      "id": "ws-library",
+      "name": "Asset Library",
+      "section": 4,
+      "group": "Workspaces",
+      "priority": "next",
+      "svg": "icons/ws-library.svg",
+      "tintable": true,
+      "notes": "Grid of thumbnails, or a box/shelf of assets"
+    },
+    {
+      "id": "ws-modeling",
+      "name": "Modeling",
+      "section": 4,
+      "group": "Workspaces",
+      "priority": "next",
+      "svg": "icons/ws-modeling.svg",
+      "tintable": true,
+      "notes": "Isometric cube"
+    },
+    {
+      "id": "ws-sculpting",
+      "name": "Sculpting",
+      "section": 4,
+      "group": "Workspaces",
+      "priority": "next",
+      "svg": "icons/ws-sculpting.svg",
+      "tintable": true,
+      "notes": "Sculpting tool shaping a blob (clay)"
+    },
+    {
+      "id": "ws-uv",
+      "name": "UV Editing",
+      "section": 4,
+      "group": "Workspaces",
+      "priority": "next",
+      "svg": "icons/ws-uv.svg",
+      "tintable": true,
+      "notes": "An unfolded cube (cross-shaped net)"
+    },
+    {
+      "id": "ws-texturing",
+      "name": "Texturing",
+      "section": 4,
+      "group": "Workspaces",
+      "priority": "next",
+      "svg": "icons/ws-texturing.svg",
+      "tintable": true,
+      "notes": "Paint brush over a checker square"
+    },
+    {
+      "id": "ws-materials",
+      "name": "Materials / Shading",
+      "section": 4,
+      "group": "Workspaces",
+      "priority": "next",
+      "svg": "icons/ws-materials.svg",
+      "tintable": true,
+      "notes": "Shaded sphere (material ball)"
+    },
+    {
+      "id": "ws-workshop",
+      "name": "Game Asset Workshop",
+      "section": 4,
+      "group": "Workspaces",
+      "priority": "next",
+      "svg": "icons/ws-workshop.svg",
+      "tintable": true,
+      "notes": "Wrench and cube, or a checklist with a cube"
+    },
+    {
+      "id": "ws-animation",
+      "name": "Animation",
+      "section": 4,
+      "group": "Workspaces",
+      "priority": "next",
+      "svg": "icons/ws-animation.svg",
+      "tintable": true,
+      "notes": "Running figure, or a keyframe diamond on a timeline"
+    },
+    {
+      "id": "shading-wireframe",
+      "name": "Wireframe view",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/shading-wireframe.svg",
+      "tintable": true,
+      "notes": "Sphere drawn as a wire mesh only"
+    },
+    {
+      "id": "shading-solid",
+      "name": "Solid view",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/shading-solid.svg",
+      "tintable": true,
+      "notes": "Flat-shaded grey sphere"
+    },
+    {
+      "id": "shading-material",
+      "name": "Material preview",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/shading-material.svg",
+      "tintable": true,
+      "notes": "Sphere with a texture/shine"
+    },
+    {
+      "id": "shading-lit",
+      "name": "Fully lit view",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/shading-lit.svg",
+      "tintable": true,
+      "notes": "Sphere with a small sun beside it"
+    },
+    {
+      "id": "view-overlays",
+      "name": "Overlays on/off",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/view-overlays.svg",
+      "tintable": true,
+      "notes": "Two overlapping circles"
+    },
+    {
+      "id": "view-grid",
+      "name": "Grid on/off",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/view-grid.svg",
+      "tintable": true,
+      "notes": "Perspective floor grid"
+    },
+    {
+      "id": "view-perspective",
+      "name": "Perspective/orthographic toggle",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/view-perspective.svg",
+      "tintable": true,
+      "notes": "Box drawn in perspective, edges converging"
+    },
+    {
+      "id": "view-frame",
+      "name": "Frame selected",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/view-frame.svg",
+      "tintable": true,
+      "notes": "Four corner brackets around a dot"
+    },
+    {
+      "id": "view-camera",
+      "name": "Camera view",
+      "section": 5,
+      "group": "Viewport",
+      "priority": "next",
+      "svg": "icons/view-camera.svg",
+      "tintable": true,
+      "notes": "Simple camera body"
+    },
+    {
+      "id": "obj-mesh",
+      "name": "Mesh object",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-mesh.svg",
+      "tintable": true,
+      "notes": "Small triangle-mesh glyph (a triangle split into triangles)"
+    },
+    {
+      "id": "obj-collection",
+      "name": "Collection",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-collection.svg",
+      "tintable": true,
+      "notes": "Folder or stacked boxes"
+    },
+    {
+      "id": "obj-light",
+      "name": "Light",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-light.svg",
+      "tintable": true,
+      "notes": "Light bulb"
+    },
+    {
+      "id": "obj-camera",
+      "name": "Camera",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-camera.svg",
+      "tintable": true,
+      "notes": "Camera"
+    },
+    {
+      "id": "obj-empty",
+      "name": "Empty / locator",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-empty.svg",
+      "tintable": true,
+      "notes": "Three-axis cross"
+    },
+    {
+      "id": "obj-socket",
+      "name": "Socket / attachment point",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-socket.svg",
+      "tintable": true,
+      "notes": "Plug with a small cross-hair"
+    },
+    {
+      "id": "obj-collider",
+      "name": "Collision mesh",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-collider.svg",
+      "tintable": true,
+      "notes": "Dashed box around a shape"
+    },
+    {
+      "id": "obj-lod",
+      "name": "LOD group",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-lod.svg",
+      "tintable": true,
+      "notes": "Three cubes getting smaller/simpler"
+    },
+    {
+      "id": "obj-bone",
+      "name": "Bone / armature",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/obj-bone.svg",
+      "tintable": true,
+      "notes": "Classic octahedral bone shape"
+    },
+    {
+      "id": "eye-visible",
+      "name": "Visible",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/eye-visible.svg",
+      "tintable": true,
+      "notes": "Open eye"
+    },
+    {
+      "id": "eye-hidden",
+      "name": "Hidden",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/eye-hidden.svg",
+      "tintable": true,
+      "notes": "Eye with a slash"
+    },
+    {
+      "id": "lock",
+      "name": "Locked",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/lock.svg",
+      "tintable": true,
+      "notes": "Padlock closed / open"
+    },
+    {
+      "id": "unlock",
+      "name": "Unlocked",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/unlock.svg",
+      "tintable": true,
+      "notes": "Padlock closed / open"
+    },
+    {
+      "id": "chevron-right",
+      "name": "Collapse",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/chevron-right.svg",
+      "tintable": true,
+      "notes": "Simple chevrons"
+    },
+    {
+      "id": "chevron-down",
+      "name": "Expand",
+      "section": 6,
+      "group": "Outliner",
+      "priority": "next",
+      "svg": "icons/chevron-down.svg",
+      "tintable": true,
+      "notes": "Simple chevrons"
+    },
+    {
+      "id": "props-object",
+      "name": "Object",
+      "section": 7,
+      "group": "Properties",
+      "priority": "full_pack",
+      "svg": "icons/props-object.svg",
+      "tintable": true,
+      "notes": "A square with small X/Y/Z axis arrows coming out of one corner"
+    },
+    {
+      "id": "props-modifiers",
+      "name": "Modifiers",
+      "section": 7,
+      "group": "Properties",
+      "priority": "full_pack",
+      "svg": "icons/props-modifiers.svg",
+      "tintable": true,
+      "notes": "Wrench"
+    },
+    {
+      "id": "props-material",
+      "name": "Material",
+      "section": 7,
+      "group": "Properties",
+      "priority": "full_pack",
+      "svg": "icons/props-material.svg",
+      "tintable": true,
+      "notes": "Material sphere (checker-shaded)"
+    },
+    {
+      "id": "props-texture",
+      "name": "Textures",
+      "section": 7,
+      "group": "Properties",
+      "priority": "full_pack",
+      "svg": "icons/props-texture.svg",
+      "tintable": true,
+      "notes": "Checkerboard square"
+    },
+    {
+      "id": "props-uv",
+      "name": "UV maps",
+      "section": 7,
+      "group": "Properties",
+      "priority": "full_pack",
+      "svg": "icons/props-uv.svg",
+      "tintable": true,
+      "notes": "Unfolded cube net (smaller version of `ws-uv`)"
+    },
+    {
+      "id": "props-export",
+      "name": "Export settings",
+      "section": 7,
+      "group": "Properties",
+      "priority": "full_pack",
+      "svg": "icons/props-export.svg",
+      "tintable": true,
+      "notes": "Box with an arrow leaving it"
+    },
+    {
+      "id": "props-validation",
+      "name": "Asset validation",
+      "section": 7,
+      "group": "Properties",
+      "priority": "full_pack",
+      "svg": "icons/props-validation.svg",
+      "tintable": true,
+      "notes": "Shield with a check mark"
+    },
+    {
+      "id": "props-scene",
+      "name": "Scene / world",
+      "section": 7,
+      "group": "Properties",
+      "priority": "full_pack",
+      "svg": "icons/props-scene.svg",
+      "tintable": true,
+      "notes": "Globe or a cone and sphere on a plane"
+    },
+    {
+      "id": "lib-folder",
+      "name": "Library folder",
+      "section": 8,
+      "group": "Asset library",
+      "priority": "full_pack",
+      "svg": "icons/lib-folder.svg",
+      "tintable": true,
+      "notes": "Folder"
+    },
+    {
+      "id": "lib-drive-offline",
+      "name": "Offline drive",
+      "section": 8,
+      "group": "Asset library",
+      "priority": "full_pack",
+      "svg": "icons/lib-drive-offline.svg",
+      "tintable": true,
+      "notes": "Hard drive with a small \"x\""
+    },
+    {
+      "id": "lib-tag",
+      "name": "Tag",
+      "section": 8,
+      "group": "Asset library",
+      "priority": "full_pack",
+      "svg": "icons/lib-tag.svg",
+      "tintable": true,
+      "notes": "Price-tag shape"
+    },
+    {
+      "id": "lib-favourite",
+      "name": "Favourite",
+      "section": 8,
+      "group": "Asset library",
+      "priority": "full_pack",
+      "svg": "icons/lib-favourite.svg",
+      "tintable": true,
+      "notes": "Star (we fill it when active)"
+    },
+    {
+      "id": "lib-duplicate",
+      "name": "Duplicate detected",
+      "section": 8,
+      "group": "Asset library",
+      "priority": "full_pack",
+      "svg": "icons/lib-duplicate.svg",
+      "tintable": true,
+      "notes": "Two overlapping cards"
+    },
+    {
+      "id": "lib-missing",
+      "name": "Missing file",
+      "section": 8,
+      "group": "Asset library",
+      "priority": "full_pack",
+      "svg": "icons/lib-missing.svg",
+      "tintable": true,
+      "notes": "Document with a question mark shape (no letters, so a hook + dot)"
+    },
+    {
+      "id": "lib-import-pack",
+      "name": "Import asset pack",
+      "section": 8,
+      "group": "Asset library",
+      "priority": "full_pack",
+      "svg": "icons/lib-import-pack.svg",
+      "tintable": true,
+      "notes": "Box with an arrow going in"
+    },
+    {
+      "id": "act-new",
+      "name": "New",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-new.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-open",
+      "name": "Open",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-open.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-save",
+      "name": "Save",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-save.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-import",
+      "name": "Import",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-import.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-export",
+      "name": "Export",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-export.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-undo",
+      "name": "Undo",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-undo.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-redo",
+      "name": "Redo",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-redo.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-delete",
+      "name": "Delete",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-delete.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-duplicate",
+      "name": "Duplicate",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-duplicate.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-search",
+      "name": "Search",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-search.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-settings",
+      "name": "Settings / preferences",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-settings.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-play",
+      "name": "Play",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-play.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-pause",
+      "name": "Pause",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-pause.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-warning",
+      "name": "Warning",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-warning.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-error",
+      "name": "Error",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-error.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "act-ok",
+      "name": "OK / valid",
+      "section": 9,
+      "group": "Common actions",
+      "priority": "full_pack",
+      "svg": "icons/act-ok.svg",
+      "tintable": true,
+      "notes": ""
+    },
+    {
+      "id": "app-icon",
+      "name": "Monolith app icon",
+      "section": 10,
+      "group": "Application",
+      "priority": "full_pack",
+      "svg": "icons/app-icon.svg",
+      "tintable": false,
+      "notes": "Bold violet \"M\" monogram (the one in the mockup), works at 16 px and 256 px. This one **may** use colour and a gradient (#7C3AED → #A855F7 → #E879F9) on a dark rounded square (#0D0B1A)."
+    }
+  ]
+}

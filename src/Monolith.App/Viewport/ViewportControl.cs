@@ -32,6 +32,9 @@ public sealed class ViewportControl : OpenGlControlBase
     private Matrix4x4 _model = Matrix4x4.Identity;
     private bool _meshDirty;
 
+    private bool _showGrid = true;
+    private ShadingMode _shading = ShadingMode.Solid;
+
     private DragMode _drag;
     private Point _lastPointer;
 
@@ -53,6 +56,18 @@ public sealed class ViewportControl : OpenGlControlBase
         _model = model;
         _meshDirty = true;
         FrameModel();
+    }
+
+    public bool ShowGrid
+    {
+        get => _showGrid;
+        set { _showGrid = value; RequestNextFrameRendering(); }
+    }
+
+    public ShadingMode Shading
+    {
+        get => _shading;
+        set { _shading = value; RequestNextFrameRendering(); }
     }
 
     public void FrameModel()
@@ -101,6 +116,9 @@ public sealed class ViewportControl : OpenGlControlBase
             _renderer.SetMesh(_mesh, _model);
             _meshDirty = false;
         }
+
+        _renderer.ShowGrid = _showGrid;
+        _renderer.Shading = _shading;
 
         // Bounds are in device-independent pixels; the framebuffer is in real pixels.
         double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;

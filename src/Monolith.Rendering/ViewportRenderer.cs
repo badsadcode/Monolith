@@ -5,6 +5,8 @@ using Silk.NET.OpenGL;
 
 namespace Monolith.Rendering;
 
+public enum ShadingMode { Wireframe, Solid }
+
 /// <summary>
 /// Draws one 3D viewport: gradient background, the scene's meshes (solid + edge overlay)
 /// and the ground grid. Knows nothing about Avalonia: the host hands it a GL loader and
@@ -18,6 +20,7 @@ public sealed class ViewportRenderer : IDisposable
     private static readonly Vector3 BackgroundBottom = new(0.05f, 0.05f, 0.08f);
     private static readonly Vector3 MeshColor = new(0.72f, 0.71f, 0.76f);
     private static readonly Vector4 EdgeColor = new(0.07f, 0.06f, 0.10f, 1f);
+    private static readonly Vector4 WireColor = new(0.80f, 0.74f, 1.00f, 1f);
 
     private readonly GL _gl;
     private readonly ShaderProgram _background, _mesh, _lines;
@@ -29,6 +32,12 @@ public sealed class ViewportRenderer : IDisposable
     private Matrix4x4 _model = Matrix4x4.Identity;
 
     public string GlInfo { get; }
+
+    /// <summary>Draw the ground grid and axis lines.</summary>
+    public bool ShowGrid { get; set; } = true;
+
+    /// <summary>How meshes are drawn: solid shaded with edges, or edges only.</summary>
+    public ShadingMode Shading { get; set; } = ShadingMode.Solid;
 
     public ViewportRenderer(Func<string, nint> getProcAddress, bool isGles)
     {
@@ -76,7 +85,7 @@ public sealed class ViewportRenderer : IDisposable
         _gl.DepthFunc(DepthFunction.Lequal);
 
         // 2. Meshes: solid pass pushed slightly back so the edge lines sit cleanly on top.
-        if (_gpuMesh is not null)
+        if (_gpuMesh is not null && Shading == ShadingMode.Solid)
         {
             _gl.Enable(EnableCap.PolygonOffsetFill);
             _gl.PolygonOffset(1f, 1f);
@@ -88,17 +97,29 @@ public sealed class ViewportRenderer : IDisposable
             _gpuMesh.DrawTriangles();
             _gl.Disable(EnableCap.PolygonOffsetFill);
 
+        }
+
+        if (_gpuMesh is not null)
+        {
             _lines.Use();
             _lines.Set("uModel", _model);
             _lines.Set("uViewProjection", viewProjection);
             _lines.Set("uCameraPosition", cameraPosition);
             _lines.Set("uFadeStart", 1e6f);
             _lines.Set("uFadeEnd", 2e6f);
-            _gpuMesh.DrawEdges(EdgeColor);
+            _gpuMesh.DrawEdges(Shading == ShadingMode.Solid ? EdgeColor : WireColor);
         }
 
         // 3. Grid last, depth-tested but not depth-writing, so it only shows where it's
         //    in front of geometry and blends softly into the background.
+        if (ShowGrid) DrawGrid(camera, viewProjection, cameraPosition);
+
+        _gl.BindVertexArray(0);
+        _target.PresentTo(hostFramebuffer);
+    }
+
+    private void DrawGrid(OrbitCamera camera, Matrix4x4 viewProjection, Vector3 cameraPosition)
+    {
         _gl.Enable(EnableCap.Blend);
         _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
         _gl.DepthMask(false);
@@ -112,9 +133,6 @@ public sealed class ViewportRenderer : IDisposable
         _grid.Draw();
         _gl.DepthMask(true);
         _gl.Disable(EnableCap.Blend);
-
-        _gl.BindVertexArray(0);
-        _target.PresentTo(hostFramebuffer);
     }
 
     /// <summary>Ground grid on the XZ plane, with the X axis in red and the Z axis in blue.</summary>

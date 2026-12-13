@@ -1,42 +1,50 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vp="using:Monolith.App.Viewport"
+        xmlns:ic="using:Monolith.App.Icons"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="Monolith.App.MainWindow"
         Title="Monolith"
+        Icon="avares://Monolith/Assets/App/monolith.ico"
         Width="1440" Height="880" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True">
+
+  <!-- Icons are Sparky's pack (assets/icons). <ic:Icon Kind="file-name-without-svg" />. -->
 
   <Grid RowDefinitions="44,Auto,*,28">
 
     <!-- ===== Title bar: logo + main menu. Empty space drags the window. ===== -->
     <Border Grid.Row="0" Name="TitleBar" Background="{StaticResource WindowBrush}"
             chrome:WindowDecorationProperties.ElementRole="TitleBar">
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0" Spacing="10">
-        <PathIcon Data="M3,21V3L12,11.5L21,3V21H17V12L12,17L7,12V21Z" Width="22" Height="22"
-                  Foreground="{StaticResource AccentLightBrush}" />
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" Spacing="10">
+        <Image Source="avares://Monolith/Assets/App/monolith-64.png" Width="26" Height="26"
+               RenderOptions.BitmapInterpolationMode="HighQuality" />
         <TextBlock Text="MONOLITH" FontWeight="Bold" FontSize="15" LetterSpacing="2" VerticalAlignment="Center" />
         <Border Width="1" Height="18" Background="{StaticResource LineBrush}" Margin="8,0" />
         <Menu Classes="top" VerticalAlignment="Center" chrome:WindowDecorationProperties.ElementRole="User">
           <MenuItem Header="File">
-            <MenuItem Header="New" IsEnabled="False" InputGesture="Ctrl+N" />
-            <MenuItem Header="Open…" IsEnabled="False" InputGesture="Ctrl+O" />
-            <MenuItem Header="Save" IsEnabled="False" InputGesture="Ctrl+S" />
+            <MenuItem Header="New" IsEnabled="False" InputGesture="Ctrl+N" Icon="{ic:IconFor act-new}" />
+            <MenuItem Header="Open…" IsEnabled="False" InputGesture="Ctrl+O" Icon="{ic:IconFor act-open}" />
+            <MenuItem Header="Save" IsEnabled="False" InputGesture="Ctrl+S" Icon="{ic:IconFor act-save}" />
             <Separator />
-            <MenuItem Header="Import" IsEnabled="False" />
-            <MenuItem Header="Export" IsEnabled="False" />
+            <MenuItem Header="Import" IsEnabled="False" Icon="{ic:IconFor act-import}" />
+            <MenuItem Header="Export" IsEnabled="False" Icon="{ic:IconFor act-export}" />
             <Separator />
             <MenuItem Header="Quit" Click="Quit_Click" InputGesture="Ctrl+Q" />
           </MenuItem>
           <MenuItem Header="Edit">
-            <MenuItem Header="Undo" IsEnabled="False" InputGesture="Ctrl+Z" />
-            <MenuItem Header="Redo" IsEnabled="False" InputGesture="Ctrl+Shift+Z" />
+            <MenuItem Header="Undo" IsEnabled="False" InputGesture="Ctrl+Z" Icon="{ic:IconFor act-undo}" />
+            <MenuItem Header="Redo" IsEnabled="False" InputGesture="Ctrl+Shift+Z" Icon="{ic:IconFor act-redo}" />
             <Separator />
-            <MenuItem Header="Preferences…" IsEnabled="False" />
+            <MenuItem Header="Duplicate" IsEnabled="False" InputGesture="Shift+D" Icon="{ic:IconFor act-duplicate}" />
+            <MenuItem Header="Delete" IsEnabled="False" InputGesture="X" Icon="{ic:IconFor act-delete}" />
+            <Separator />
+            <MenuItem Header="Preferences…" IsEnabled="False" Icon="{ic:IconFor act-settings}" />
           </MenuItem>
           <MenuItem Header="View">
-            <MenuItem Header="Frame All" Click="FrameAll_Click" InputGesture="Home" />
+            <MenuItem Header="Frame All" Click="FrameAll_Click" InputGesture="Home" Icon="{ic:IconFor view-frame}" />
+            <MenuItem Header="Show Grid" Click="ToggleGrid_Click" Icon="{ic:IconFor view-grid}" />
             <Separator />
             <MenuItem Header="Front" Click="ViewFront_Click" InputGesture="NumPad1" />
             <MenuItem Header="Right" Click="ViewRight_Click" InputGesture="NumPad3" />
@@ -53,15 +61,38 @@
       </StackPanel>
     </Border>
 
-    <!-- ===== Workspace tabs ===== -->
+    <!-- ===== Workspace tabs (names follow docs/MONOLITH_FEATURES.md §1) ===== -->
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="12,4,12,8">
-      <RadioButton Classes="workspace" GroupName="ws" IsChecked="True" Content="Modeling" />
-      <RadioButton Classes="workspace" GroupName="ws" Content="Sculpting" />
-      <RadioButton Classes="workspace" GroupName="ws" Content="UV Editing" />
-      <RadioButton Classes="workspace" GroupName="ws" Content="Texturing" />
-      <RadioButton Classes="workspace" GroupName="ws" Content="Shading" />
+      <StackPanel.Styles>
+        <Style Selector="RadioButton.workspace StackPanel">
+          <Setter Property="Orientation" Value="Horizontal" />
+          <Setter Property="Spacing" Value="8" />
+        </Style>
+      </StackPanel.Styles>
+      <RadioButton Classes="workspace" GroupName="ws" IsEnabled="False" ToolTip.Tip="Asset Library (coming soon)">
+        <StackPanel><ic:Icon Kind="ws-library" Width="16" Height="16" /><TextBlock Text="Library" /></StackPanel>
+      </RadioButton>
+      <RadioButton Classes="workspace" GroupName="ws" IsChecked="True">
+        <StackPanel><ic:Icon Kind="ws-modeling" Width="16" Height="16" /><TextBlock Text="Modeling" /></StackPanel>
+      </RadioButton>
+      <RadioButton Classes="workspace" GroupName="ws">
+        <StackPanel><ic:Icon Kind="ws-sculpting" Width="16" Height="16" /><TextBlock Text="Sculpting" /></StackPanel>
+      </RadioButton>
+      <RadioButton Classes="workspace" GroupName="ws">
+        <StackPanel><ic:Icon Kind="ws-uv" Width="16" Height="16" /><TextBlock Text="UV Editing" /></StackPanel>
+      </RadioButton>
+      <RadioButton Classes="workspace" GroupName="ws">
+        <StackPanel><ic:Icon Kind="ws-texturing" Width="16" Height="16" /><TextBlock Text="Texturing" /></StackPanel>
+      </RadioButton>
+      <RadioButton Classes="workspace" GroupName="ws">
+        <StackPanel><ic:Icon Kind="ws-materials" Width="16" Height="16" /><TextBlock Text="Materials" /></StackPanel>
+      </RadioButton>
+      <RadioButton Classes="workspace" GroupName="ws" IsEnabled="False" ToolTip.Tip="Game Asset Workshop (coming soon)">
+        <StackPanel><ic:Icon Kind="ws-workshop" Width="16" Height="16" /><TextBlock Text="Workshop" /></StackPanel>
+      </RadioButton>
       <RadioButton Classes="workspace" GroupName="ws" IsEnabled="False">
-        <StackPanel Orientation="Horizontal" Spacing="8">
+        <StackPanel>
+          <ic:Icon Kind="ws-animation" Width="16" Height="16" />
           <TextBlock Text="Animation" />
           <Border Classes="pill"><TextBlock Text="Soon" /></Border>
         </StackPanel>
@@ -71,24 +102,29 @@
     <!-- ===== Main area: tools | viewport | side panel ===== -->
     <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,320" Margin="12,0,12,8">
 
-      <!-- Tool strip -->
+      <!-- Tool strip (brief §1). Only Select is real so far; the rest are placeholders. -->
       <Border Grid.Column="0" Classes="panel" Padding="5" Margin="0,0,8,0" VerticalAlignment="Stretch">
         <StackPanel>
-          <RadioButton Classes="tool" GroupName="tool" IsChecked="True" Content="{StaticResource IconSelect}" ToolTip.Tip="Select" />
-          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconBox}" ToolTip.Tip="Box select" />
+          <RadioButton Classes="tool" GroupName="tool" IsChecked="True" ToolTip.Tip="Select"><ic:Icon Kind="tool-select" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Box select (B)"><ic:Icon Kind="tool-select-box" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Lasso select"><ic:Icon Kind="tool-select-lasso" /></RadioButton>
           <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
-          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconMove}" ToolTip.Tip="Move (G)" />
-          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconRotate}" ToolTip.Tip="Rotate (R)" />
-          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconScale}" ToolTip.Tip="Scale (S)" />
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Move (G)"><ic:Icon Kind="tool-move" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Rotate (R)"><ic:Icon Kind="tool-rotate" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Scale (S)"><ic:Icon Kind="tool-scale" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Transform"><ic:Icon Kind="tool-transform" /></RadioButton>
           <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
-          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconCube}" ToolTip.Tip="Add cube" />
-          <RadioButton Classes="tool" GroupName="tool" Content="{StaticResource IconBrush}" ToolTip.Tip="Paint" />
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Add object"><ic:Icon Kind="tool-add-primitive" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Paint"><ic:Icon Kind="tool-paint" /></RadioButton>
+          <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Annotate"><ic:Icon Kind="tool-annotate" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Measure"><ic:Icon Kind="tool-measure" /></RadioButton>
         </StackPanel>
       </Border>
 
       <!-- Viewport card -->
       <Border Grid.Column="1" Classes="panel" ClipToBounds="True">
-        <Grid RowDefinitions="40,*">
+        <Grid RowDefinitions="44,*">
           <Border Grid.Row="0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="8,0">
             <DockPanel VerticalAlignment="Center">
               <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2">
@@ -97,16 +133,35 @@
                   <ComboBoxItem Content="Edit Mode" IsEnabled="False" />
                   <ComboBoxItem Content="Sculpt Mode" IsEnabled="False" />
                 </ComboBox>
+                <!-- Selection modes (brief §3): live once Edit Mode exists. -->
+                <Border Classes="segment" Margin="0,0,8,0" ToolTip.Tip="Vertex / edge / face select (Edit Mode, coming soon)">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton Classes="icon" GroupName="selmode" IsEnabled="False" IsChecked="True"><ic:Icon Kind="select-vertex" /></RadioButton>
+                    <RadioButton Classes="icon" GroupName="selmode" IsEnabled="False"><ic:Icon Kind="select-edge" /></RadioButton>
+                    <RadioButton Classes="icon" GroupName="selmode" IsEnabled="False"><ic:Icon Kind="select-face" /></RadioButton>
+                  </StackPanel>
+                </Border>
                 <Button Classes="flat" Content="View" Click="FrameAll_Click" ToolTip.Tip="Frame all (Home)" />
                 <Button Classes="flat" Content="Select" IsEnabled="False" />
                 <Button Classes="flat" Content="Add" IsEnabled="False" />
                 <Button Classes="flat" Content="Mesh" IsEnabled="False" />
               </StackPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
-                <TextBlock Text="Solid" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <Ellipse Width="14" Height="14" Fill="{StaticResource AccentLightBrush}" />
-                <Ellipse Width="14" Height="14" Fill="{StaticResource LineBrush}" />
-                <Ellipse Width="14" Height="14" Fill="{StaticResource LineBrush}" />
+
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Border Classes="segment">
+                  <StackPanel Orientation="Horizontal">
+                    <ToggleButton Classes="icon" Name="GridToggle" IsChecked="True" Click="GridToggle_Click" ToolTip.Tip="Grid"><ic:Icon Kind="view-grid" /></ToggleButton>
+                    <ToggleButton Classes="icon" IsEnabled="False" ToolTip.Tip="Overlays (coming soon)"><ic:Icon Kind="view-overlays" /></ToggleButton>
+                  </StackPanel>
+                </Border>
+                <Border Classes="segment">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton Classes="icon" GroupName="shading" Name="WireframeButton" Click="Shading_Click" ToolTip.Tip="Wireframe"><ic:Icon Kind="shading-wireframe" /></RadioButton>
+                    <RadioButton Classes="icon" GroupName="shading" Name="SolidButton" IsChecked="True" Click="Shading_Click" ToolTip.Tip="Solid"><ic:Icon Kind="shading-solid" /></RadioButton>
+                    <RadioButton Classes="icon" GroupName="shading" IsEnabled="False" ToolTip.Tip="Material preview (coming soon)"><ic:Icon Kind="shading-material" /></RadioButton>
+                    <RadioButton Classes="icon" GroupName="shading" IsEnabled="False" ToolTip.Tip="Lit (coming soon)"><ic:Icon Kind="shading-lit" /></RadioButton>
+                  </StackPanel>
+                </Border>
               </StackPanel>
             </DockPanel>
           </Border>
@@ -118,13 +173,18 @@
             <TextBlock Text="User Perspective" FontWeight="SemiBold" />
             <TextBlock Text="(1) Scene Collection | Cube" Classes="muted" FontSize="12" />
           </StackPanel>
+          <Button Grid.Row="1" Classes="icon" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  Click="FrameAll_Click" ToolTip.Tip="Frame all (Home)"><ic:Icon Kind="view-frame" /></Button>
           <TextBlock Grid.Row="1" Name="ViewportHint" Margin="14,10" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                      IsHitTestVisible="False" Classes="muted" FontSize="12"
                      Text="Middle drag / Alt+Left: orbit   ·   Shift+Middle: pan   ·   Wheel: zoom   ·   Home: frame   ·   Numpad 1/3/7: views" />
           <Border Grid.Row="1" Name="ViewportError" IsVisible="False" Classes="panel" Padding="18" MaxWidth="520"
                   HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="6">
-              <TextBlock Text="The 3D viewport couldn't start" FontWeight="SemiBold" FontSize="15" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <ic:Icon Kind="act-error" Foreground="#F87171" />
+                <TextBlock Text="The 3D viewport couldn't start" FontWeight="SemiBold" FontSize="15" />
+              </StackPanel>
               <TextBlock Name="ViewportErrorText" TextWrapping="Wrap" Classes="muted" />
             </StackPanel>
           </Border>
@@ -141,14 +201,17 @@
             <TreeView>
               <TreeViewItem IsExpanded="True">
                 <TreeViewItem.Header>
-                  <TextBlock Text="Scene Collection" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ic:Icon Kind="obj-collection" Width="15" Height="15" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Scene Collection" />
+                  </StackPanel>
                 </TreeViewItem.Header>
                 <TreeViewItem IsSelected="True">
                   <TreeViewItem.Header>
                     <DockPanel>
-                      <PathIcon DockPanel.Dock="Right" Data="{StaticResource IconEye}" Width="14" Height="14" Foreground="{StaticResource MutedBrush}" Margin="8,0" />
+                      <ic:Icon DockPanel.Dock="Right" Kind="eye-visible" Width="15" Height="15" Margin="8,0" ToolTip.Tip="Visible" />
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <PathIcon Data="{StaticResource IconCube}" Width="14" Height="14" Foreground="{StaticResource AccentLightBrush}" />
+                        <ic:Icon Kind="obj-mesh" Width="15" Height="15" />
                         <TextBlock Text="Cube" />
                       </StackPanel>
                     </DockPanel>
@@ -159,30 +222,43 @@
           </StackPanel>
         </Border>
 
-        <Border Grid.Row="1" Classes="panel" Padding="14">
-          <StackPanel Spacing="10">
-            <TextBlock Text="Object" Classes="section" />
-            <Grid ColumnDefinitions="90,*,*,*" RowDefinitions="Auto,Auto,Auto" >
-              <Grid.Styles>
-                <Style Selector="TextBox.value"><Setter Property="Margin" Value="3" /><Setter Property="IsReadOnly" Value="True" /></Style>
-                <Style Selector="TextBlock.label"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Foreground" Value="{StaticResource MutedBrush}" /></Style>
-              </Grid.Styles>
-              <TextBlock Grid.Row="0" Classes="label" Text="Location" />
-              <TextBox Grid.Row="0" Grid.Column="1" Classes="value" Text="0 m" />
-              <TextBox Grid.Row="0" Grid.Column="2" Classes="value" Text="1 m" />
-              <TextBox Grid.Row="0" Grid.Column="3" Classes="value" Text="0 m" />
-              <TextBlock Grid.Row="1" Classes="label" Text="Rotation" />
-              <TextBox Grid.Row="1" Grid.Column="1" Classes="value" Text="0°" />
-              <TextBox Grid.Row="1" Grid.Column="2" Classes="value" Text="0°" />
-              <TextBox Grid.Row="1" Grid.Column="3" Classes="value" Text="0°" />
-              <TextBlock Grid.Row="2" Classes="label" Text="Scale" />
-              <TextBox Grid.Row="2" Grid.Column="1" Classes="value" Text="1" />
-              <TextBox Grid.Row="2" Grid.Column="2" Classes="value" Text="1" />
-              <TextBox Grid.Row="2" Grid.Column="3" Classes="value" Text="1" />
-            </Grid>
-            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                       Text="Read-only for now. Editing comes with the selection and transform tools." />
-          </StackPanel>
+        <Border Grid.Row="1" Classes="panel" Padding="10,10,14,14">
+          <DockPanel>
+            <!-- Properties tabs (brief §7). Object is the only one with content so far. -->
+            <StackPanel DockPanel.Dock="Left" Spacing="2" Margin="0,0,10,0">
+              <RadioButton Classes="icon" GroupName="props" IsChecked="True" ToolTip.Tip="Object"><ic:Icon Kind="props-object" /></RadioButton>
+              <RadioButton Classes="icon" GroupName="props" IsEnabled="False" ToolTip.Tip="Modifiers"><ic:Icon Kind="props-modifiers" /></RadioButton>
+              <RadioButton Classes="icon" GroupName="props" IsEnabled="False" ToolTip.Tip="Material"><ic:Icon Kind="props-material" /></RadioButton>
+              <RadioButton Classes="icon" GroupName="props" IsEnabled="False" ToolTip.Tip="Textures"><ic:Icon Kind="props-texture" /></RadioButton>
+              <RadioButton Classes="icon" GroupName="props" IsEnabled="False" ToolTip.Tip="UV maps"><ic:Icon Kind="props-uv" /></RadioButton>
+              <RadioButton Classes="icon" GroupName="props" IsEnabled="False" ToolTip.Tip="Validation"><ic:Icon Kind="props-validation" /></RadioButton>
+              <RadioButton Classes="icon" GroupName="props" IsEnabled="False" ToolTip.Tip="Export"><ic:Icon Kind="props-export" /></RadioButton>
+            </StackPanel>
+
+            <StackPanel Spacing="10" Margin="0,4,0,0">
+              <TextBlock Text="Object" Classes="section" />
+              <Grid ColumnDefinitions="70,*,*,*" RowDefinitions="Auto,Auto,Auto">
+                <Grid.Styles>
+                  <Style Selector="TextBox.value"><Setter Property="Margin" Value="2" /><Setter Property="IsReadOnly" Value="True" /></Style>
+                  <Style Selector="TextBlock.label"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Foreground" Value="{StaticResource MutedBrush}" /></Style>
+                </Grid.Styles>
+                <TextBlock Grid.Row="0" Classes="label" Text="Location" />
+                <TextBox Grid.Row="0" Grid.Column="1" Classes="value" Text="0 m" />
+                <TextBox Grid.Row="0" Grid.Column="2" Classes="value" Text="1 m" />
+                <TextBox Grid.Row="0" Grid.Column="3" Classes="value" Text="0 m" />
+                <TextBlock Grid.Row="1" Classes="label" Text="Rotation" />
+                <TextBox Grid.Row="1" Grid.Column="1" Classes="value" Text="0°" />
+                <TextBox Grid.Row="1" Grid.Column="2" Classes="value" Text="0°" />
+                <TextBox Grid.Row="1" Grid.Column="3" Classes="value" Text="0°" />
+                <TextBlock Grid.Row="2" Classes="label" Text="Scale" />
+                <TextBox Grid.Row="2" Grid.Column="1" Classes="value" Text="1" />
+                <TextBox Grid.Row="2" Grid.Column="2" Classes="value" Text="1" />
+                <TextBox Grid.Row="2" Grid.Column="3" Classes="value" Text="1" />
+              </Grid>
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Read-only for now. Editing comes with the selection and transform tools." />
+            </StackPanel>
+          </DockPanel>
         </Border>
       </Grid>
     </Grid>
