@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import { url, getPosts, formatDate } from '../lib/url.js';
+
+const posts = getPosts();
+
+// The very official progress board. Update by hand when something changes.
+const stats = [
+  { value: '154', label: 'features on the wish list' },
+  { value: '0', label: 'features finished' },
+  { value: '0', label: 'lines of app code' },
+  { value: '∞', label: 'confidence' },
+];
+---
+<Base>
+  <section class="hero">
+    <p class="eyebrow">A Bad Ideas Works production</p>
+    <h1>
+      We're building a <span class="grad">3D asset studio</span>.<br />
+      From scratch. On purpose.
+    </h1>
+    <p class="hero-sub">
+      Monolith will be our own tool for making game assets: rocks, crates, spaceships and, one day,
+      characters that walk around. It's meant to feel familiar if you know Blender, minus the parts a
+      game artist never touches. This is the diary of how it goes, including when it goes badly.
+    </p>
+    <div class="hero-actions">
+      {posts[0] && <a class="btn primary" href={posts[0].href}>Read the latest post</a>}
+      <a class="btn ghost" href={url('about/')}>Wait, what is this?</a>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Progress so far">
+    {stats.map((s) => (
+      <div class="stat">
+        <span class="stat-value">{s.value}</span>
+        <span class="stat-label">{s.label}</span>
+      </div>
+    ))}
+  </section>
+
+  <section class="posts">
+    <h2 class="section-title">Posts</h2>
+    <ol class="post-list">
+      {posts.map((p) => (
+        <li>
+          <a class="post-card" href={p.href}>
+            <div class="post-meta">
+              <span class="chip">#{String(p.number).padStart(3, '0')}</span>
+              <time datetime={p.date}>{formatDate(p.date)}</time>
+            </div>
+            <h3>{p.title}</h3>
+            <p>{p.summary}</p>
+            <span class="read-more">Read it →</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+</Base>

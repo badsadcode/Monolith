@@ -1,0 +1,17 @@
+# Devlog (Astro)
+devlog/node_modules/
+devlog/dist/
+devlog/.astro/
+
+# .NET (for when the app exists)
+bin/
+obj/
+*.user
+.vs/
+
+# OS / editors
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json

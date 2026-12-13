@@ -1,0 +1,52 @@
+---
+import '../styles/global.css';
+import { url } from '../lib/url.js';
+
+const { title, description = 'The Monolith devlog: building a 3D asset studio for game makers. Bad Ideas Works.' } = Astro.props;
+const pageTitle = title ? `${title} · Monolith Devlog` : 'Monolith Devlog';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(url('images/noor-mockup.webp'), Astro.site)} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="glow" aria-hidden="true"></div>
+    <header class="site-header">
+      <a class="brand" href={url()}>
+        <img src={url('favicon.svg')} alt="" width="34" height="34" />
+        <span class="brand-name">MONOLITH</span>
+        <span class="brand-tag">devlog</span>
+      </a>
+      <nav>
+        <a href={url()}>Posts</a>
+        <a href={url('about/')}>What is this?</a>
+        <a href="https://github.com/badsadcode/Monolith" rel="noopener">GitHub ↗</a>
+      </nav>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        <strong>Bad Ideas Works</strong>: where bad ideas get suspiciously serious engineering.
+      </p>
+      <p class="muted">Made by Tom and Sage, with a lot of encouragement from Noor.</p>
+    </footer>
+  </body>
+</html>
