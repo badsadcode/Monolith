@@ -8,7 +8,8 @@ namespace Monolith.Core.Geometry;
 /// adjacency, for extrude/bevel/loop cut) will live in a separate structure later and
 /// produce one of these for display.
 ///
-/// Conventions (Noor Interchange): right-handed, +Y up, units are metres.
+/// Conventions: right-handed, metres, +Z up as in Blender (the floor is X by Y). Exporters turn
+/// this into Noor Interchange's +Y up when writing files.
 /// </summary>
 public sealed class Mesh
 {
@@ -27,11 +28,13 @@ public sealed class Mesh
     /// <summary>Number of distinct corner points, as a modeller would count them (a cube has 8).</summary>
     public required int LogicalVertexCount { get; init; }
 
+    /// <summary>Number of distinct edges, as a modeller would count them (a cube has 12).</summary>
+    public required int LogicalEdgeCount { get; init; }
+
     /// <summary>Number of polygons as a modeller would count them (a cube has 6 quads).</summary>
     public required int FaceCount { get; init; }
 
     public int TriangleCount => Indices.Length / 3;
-    public int EdgeCount => EdgeIndices.Length / 2;
 
     public (Vector3 Min, Vector3 Max) Bounds()
     {

@@ -49,11 +49,12 @@ internal static class Shaders
             vec3 n = normalize(vNormal);
             vec3 viewDir = normalize(uCameraPosition - vWorld);
 
-            vec3 keyDir  = normalize(vec3(0.6, 0.9, 0.4));
-            vec3 fillDir = normalize(vec3(-0.7, 0.3, -0.5));
+            // +Z is up. Key light from front-right above, fill from behind-left.
+            vec3 keyDir  = normalize(vec3(0.6, -0.4, 0.9));
+            vec3 fillDir = normalize(vec3(-0.7, 0.5, 0.3));
             float key  = max(dot(n, keyDir), 0.0);
             float fill = max(dot(n, fillDir), 0.0) * 0.35;
-            vec3 ambient = mix(vec3(0.10, 0.09, 0.14), vec3(0.32, 0.31, 0.38), n.y * 0.5 + 0.5);
+            vec3 ambient = mix(vec3(0.10, 0.09, 0.14), vec3(0.32, 0.31, 0.38), n.z * 0.5 + 0.5);
 
             vec3 h = normalize(keyDir + viewDir);
             float spec = pow(max(dot(n, h), 0.0), 48.0) * 0.25;
@@ -63,7 +64,7 @@ internal static class Shaders
         }
         """;
 
-    // Coloured lines (grid, axes, wireframe), faded out with distance from the camera.
+    // Unlit coloured lines/triangles (grid, axes, wireframe, gizmo), faded out with distance.
     public const string LineVertex = """
         layout(location = 0) in vec3 aPosition;
         layout(location = 1) in vec4 aColor;
@@ -85,11 +86,13 @@ internal static class Shaders
         uniform vec3 uCameraPosition;
         uniform float uFadeStart;
         uniform float uFadeEnd;
+        uniform vec4 uTint; // alpha > 0: replace the vertex colour (gizmo highlight)
         out vec4 FragColor;
         void main() {
             float d = distance(vWorld, uCameraPosition);
             float fade = 1.0 - smoothstep(uFadeStart, uFadeEnd, d);
-            FragColor = vec4(vColor.rgb, vColor.a * fade);
+            vec3 rgb = uTint.a > 0.0 ? uTint.rgb : vColor.rgb;
+            FragColor = vec4(rgb, vColor.a * fade);
         }
         """;
 }

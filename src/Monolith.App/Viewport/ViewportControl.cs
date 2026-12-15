@@ -4,39 +4,40 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.OpenGL;
 using Avalonia.OpenGL.Controls;
-using Monolith.Core.Geometry;
-using Monolith.Core.Scene;
+using Avalonia.Rendering;
+using Monolith.Core.Editing;
 using Monolith.Rendering;
 
 namespace Monolith.App.Viewport;
 
 /// <summary>
-/// The 3D viewport as an Avalonia control. All drawing is delegated to
-/// <see cref="ViewportRenderer"/>; this class only bridges Avalonia's GL context and
-/// turns mouse/keyboard input into camera moves.
+/// The 3D viewport as an Avalonia control: a thin adapter. Input is translated and passed to
+/// <see cref="ViewportController"/> (which holds all the behaviour, toolkit-free and tested);
+/// drawing is done by <see cref="ViewportRenderer"/>.
 ///
-/// Controls (Blender-style):
-///   Middle drag / Alt + left drag ........ orbit
-///   Shift + middle drag .................. pan
-///   Wheel ................................ zoom
-///   Home / F / Numpad . .................. frame the model
-///   Numpad 1 / 3 / 7 (Ctrl = opposite) ... front / right / top
+/// The frame to draw is built on the UI thread whenever something changes and handed to the
+/// GL callback as a whole, so the renderer never reads the scene while it's being edited.
+///
+/// Implements <see cref="ICustomHitTest"/> because Avalonia only treats areas it drew itself as
+/// clickable; the OpenGL image doesn't count, so without this every click fell through to the
+/// panel behind the viewport.
 /// </summary>
-public sealed class ViewportControl : OpenGlControlBase
+public sealed class ViewportControl : OpenGlControlBase, ICustomHitTest
 {
-    private enum DragMode { None, Orbit, Pan }
-
-    private readonly OrbitCamera _camera = new();
     private ViewportRenderer? _renderer;
-    private Mesh? _mesh;
-    private Matrix4x4 _model = Matrix4x4.Identity;
-    private bool _meshDirty;
-
+    private volatile FrameDescription? _frame;
     private bool _showGrid = true;
     private ShadingMode _shading = ShadingMode.Solid;
 
-    private DragMode _drag;
-    private Point _lastPointer;
+    public ViewportControl()
+    {
+        Focusable = true;
+        ClipToBounds = true;
+        Controller.Invalidated += Invalidate;
+        Controller.StatusChanged += s => StatusChanged?.Invoke(s);
+    }
+
+    public ViewportController Controller { get; } = new();
 
     /// <summary>Raised once the GL context is up, with a description of the driver.</summary>
     public event Action<string>? RendererReady;
@@ -44,45 +45,61 @@ public sealed class ViewportControl : OpenGlControlBase
     /// <summary>Raised if the viewport fails to initialise (old driver, missing GL features).</summary>
     public event Action<Exception>? RendererFailed;
 
-    public ViewportControl()
-    {
-        Focusable = true;
-        ClipToBounds = true;
-    }
+    /// <summary>Hint text for what the current interaction is doing; null = default hints.</summary>
+    public event Action<string?>? StatusChanged;
 
-    public void ShowMesh(Mesh mesh, Matrix4x4 model)
+    /// <summary>The box-select rectangle changed (null = none), in this control's coordinates.</summary>
+    public event Action<Rect?>? SelectionBoxChanged;
+
+    public Editor? Editor
     {
-        _mesh = mesh;
-        _model = model;
-        _meshDirty = true;
-        FrameModel();
+        get => Controller.Editor;
+        set => Controller.Editor = value;
     }
 
     public bool ShowGrid
     {
         get => _showGrid;
-        set { _showGrid = value; RequestNextFrameRendering(); }
+        set { _showGrid = value; Invalidate(); }
     }
 
     public ShadingMode Shading
     {
         get => _shading;
-        set { _shading = value; RequestNextFrameRendering(); }
+        set { _shading = value; Invalidate(); }
     }
 
-    public void FrameModel()
+    // ----- Rendering ---------------------------------------------------------------------
+
+    private void Invalidate()
     {
-        if (_mesh is null) return;
-        var (min, max) = _mesh.Bounds();
-        _camera.Frame(Vector3.Transform(min, _model), Vector3.Transform(max, _model));
+        Cursor = Controller.HotHandle != GizmoHandle.None ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
+        SelectionBoxChanged?.Invoke(Controller.SelectionBox is { } box
+            ? new Rect(new Point(box.From.X, box.From.Y), new Point(box.To.X, box.To.Y)).Normalize()
+            : null);
+        _frame = BuildFrame();
         RequestNextFrameRendering();
     }
 
-    public void ViewFrom(float yaw, float pitch)
+    private FrameDescription BuildFrame()
     {
-        _camera.Yaw = yaw;
-        _camera.Pitch = pitch;
-        RequestNextFrameRendering();
+        var items = new List<RenderItem>();
+        if (Controller.Editor is { } editor)
+        {
+            var scene = editor.Scene;
+            foreach (var o in scene.Objects)
+            {
+                if (!o.Visible) continue;
+                bool selected = scene.IsSelected(o);
+                var state = selected && o == scene.Active ? SelectionState.Active
+                    : selected ? SelectionState.Selected
+                    : SelectionState.None;
+                items.Add(new RenderItem(o.Mesh, o.Transform.Matrix, state));
+            }
+        }
+
+        GizmoDraw? gizmo = Controller.Gizmo is { } g ? new GizmoDraw(g.Pivot, g.Size, g.Hot) : null;
+        return new FrameDescription(items, Controller.Camera.Clone(), gizmo, Controller.ConstraintLine);
     }
 
     protected override void OnOpenGlInit(GlInterface gl)
@@ -91,7 +108,6 @@ public sealed class ViewportControl : OpenGlControlBase
         {
             bool isGles = GlVersion.Type == GlProfileType.OpenGLES;
             _renderer = new ViewportRenderer(gl.GetProcAddress, isGles);
-            _meshDirty = true;
             RendererReady?.Invoke(_renderer.GlInfo);
         }
         catch (Exception ex)
@@ -109,13 +125,7 @@ public sealed class ViewportControl : OpenGlControlBase
 
     protected override void OnOpenGlRender(GlInterface gl, int fb)
     {
-        if (_renderer is null) return;
-
-        if (_meshDirty && _mesh is not null)
-        {
-            _renderer.SetMesh(_mesh, _model);
-            _meshDirty = false;
-        }
+        if (_renderer is null || _frame is not { } frame) return;
 
         _renderer.ShowGrid = _showGrid;
         _renderer.Shading = _shading;
@@ -124,94 +134,118 @@ public sealed class ViewportControl : OpenGlControlBase
         double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
         int width = Math.Max(1, (int)(Bounds.Width * scale));
         int height = Math.Max(1, (int)(Bounds.Height * scale));
-        _renderer.Render((uint)fb, width, height, _camera);
+        _renderer.Render((uint)fb, width, height, frame);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == BoundsProperty) RequestNextFrameRendering();
+        if (change.Property == BoundsProperty)
+        {
+            Controller.Size = new Vector2((float)Bounds.Width, (float)Bounds.Height);
+            Invalidate();
+        }
     }
 
-    // ----- Input -------------------------------------------------------------------------
+    // ----- Input translation -------------------------------------------------------------
+
+    /// <summary>The whole viewport rectangle receives the pointer.</summary>
+    public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
+
+    private static Vector2 V(Point p) => new((float)p.X, (float)p.Y);
+
+    private static InputModifiers Mods(KeyModifiers m) =>
+        (m.HasFlag(KeyModifiers.Shift) ? InputModifiers.Shift : 0) |
+        (m.HasFlag(KeyModifiers.Control) ? InputModifiers.Ctrl : 0) |
+        (m.HasFlag(KeyModifiers.Alt) ? InputModifiers.Alt : 0);
+
+    private static ViewportKey MapKey(Key key) => key switch
+    {
+        Key.A => ViewportKey.A,
+        Key.D => ViewportKey.D,
+        Key.G => ViewportKey.G,
+        Key.H => ViewportKey.H,
+        Key.I => ViewportKey.I,
+        Key.X => ViewportKey.X,
+        Key.Y => ViewportKey.Y,
+        Key.Z => ViewportKey.Z,
+        Key.Delete => ViewportKey.Delete,
+        Key.Back => ViewportKey.Backspace,
+        Key.Enter => ViewportKey.Enter, // Key.Return is the same value
+        Key.Space => ViewportKey.Space,
+        Key.Escape => ViewportKey.Escape,
+        Key.Home => ViewportKey.Home,
+        Key.F1 => ViewportKey.F1,
+        Key.F2 => ViewportKey.F2,
+        Key.LeftCtrl or Key.RightCtrl => ViewportKey.Ctrl,
+        >= Key.D0 and <= Key.D9 => ViewportKey.D0 + (key - Key.D0),
+        Key.OemPeriod => ViewportKey.Period,
+        Key.OemMinus => ViewportKey.Minus,
+        >= Key.NumPad0 and <= Key.NumPad9 => ViewportKey.Numpad0 + (key - Key.NumPad0),
+        Key.Decimal => ViewportKey.NumpadDecimal,
+        Key.Subtract => ViewportKey.NumpadMinus,
+        _ => ViewportKey.Other,
+    };
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
         Focus();
-        var props = e.GetCurrentPoint(this).Properties;
-        bool orbitButton = props.IsMiddleButtonPressed
-                           || (props.IsLeftButtonPressed && e.KeyModifiers.HasFlag(KeyModifiers.Alt));
-        if (!orbitButton) return;
-
-        _drag = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? DragMode.Pan : DragMode.Orbit;
-        _lastPointer = e.GetPosition(this);
-        e.Pointer.Capture(this);
+        var point = e.GetCurrentPoint(this);
+        PointerButton? button = point.Properties.PointerUpdateKind switch
+        {
+            PointerUpdateKind.LeftButtonPressed => PointerButton.Left,
+            PointerUpdateKind.MiddleButtonPressed => PointerButton.Middle,
+            PointerUpdateKind.RightButtonPressed => PointerButton.Right,
+            _ => null,
+        };
+        if (button is null) return;
+        Controller.PointerDown(V(point.Position), button.Value, Mods(e.KeyModifiers));
+        if (Controller.WantsCapture) e.Pointer.Capture(this);
         e.Handled = true;
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (_drag == DragMode.None) return;
-
-        var p = e.GetPosition(this);
-        var d = p - _lastPointer;
-        _lastPointer = p;
-
-        if (_drag == DragMode.Orbit) _camera.Orbit((float)d.X, (float)d.Y);
-        else _camera.Pan((float)d.X, (float)d.Y, (float)Bounds.Height);
-
-        RequestNextFrameRendering();
-        e.Handled = true;
+        Controller.PointerMove(V(e.GetPosition(this)), Mods(e.KeyModifiers));
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (_drag == DragMode.None) return;
-        _drag = DragMode.None;
-        e.Pointer.Capture(null);
-        e.Handled = true;
+        var button = e.InitialPressMouseButton switch
+        {
+            MouseButton.Middle => PointerButton.Middle,
+            MouseButton.Right => PointerButton.Right,
+            _ => PointerButton.Left,
+        };
+        Controller.PointerUp(V(e.GetPosition(this)), button);
+        if (!Controller.WantsCapture && e.Pointer.Captured == this) e.Pointer.Capture(null);
     }
 
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
-        _drag = DragMode.None;
+        Controller.CaptureLost();
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        _camera.Zoom((float)e.Delta.Y);
-        RequestNextFrameRendering();
+        Controller.Wheel((float)e.Delta.Y);
         e.Handled = true;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        bool opposite = e.KeyModifiers.HasFlag(KeyModifiers.Control);
-        const float half = MathF.PI / 2f;
+        if (Controller.KeyDown(MapKey(e.Key), Mods(e.KeyModifiers))) e.Handled = true;
+    }
 
-        switch (e.Key)
-        {
-            case Key.Home or Key.F or Key.Decimal:
-                FrameModel();
-                break;
-            case Key.NumPad1: // front: looking from +Z
-                ViewFrom(opposite ? MathF.PI : 0f, 0f);
-                break;
-            case Key.NumPad3: // right: looking from +X
-                ViewFrom(opposite ? -half : half, 0f);
-                break;
-            case Key.NumPad7: // top
-                ViewFrom(0f, opposite ? -1.55f : 1.55f);
-                break;
-            default:
-                return;
-        }
-        e.Handled = true;
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        Controller.KeyUp(MapKey(e.Key), Mods(e.KeyModifiers));
     }
 }

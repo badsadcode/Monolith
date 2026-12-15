@@ -84,15 +84,20 @@ internal sealed unsafe class GpuMesh : IDisposable
     }
 }
 
-/// <summary>A static batch of coloured line segments (grid, axes).</summary>
+/// <summary>
+/// A static batch of coloured vertices drawn unlit: line segments (grid, axes) or, with
+/// <see cref="PrimitiveType.Triangles"/>, solid flat-coloured shapes (gizmo).
+/// </summary>
 internal sealed unsafe class GpuLines : IDisposable
 {
     private readonly GL _gl;
     private readonly uint _vao, _vbo, _count;
+    private readonly PrimitiveType _primitive;
 
-    public GpuLines(GL gl, LineVertex[] vertices)
+    public GpuLines(GL gl, LineVertex[] vertices, PrimitiveType primitive = PrimitiveType.Lines)
     {
         _gl = gl;
+        _primitive = primitive;
         _count = (uint)vertices.Length;
         _vao = gl.GenVertexArray();
         gl.BindVertexArray(_vao);
@@ -110,7 +115,7 @@ internal sealed unsafe class GpuLines : IDisposable
     public void Draw()
     {
         _gl.BindVertexArray(_vao);
-        _gl.DrawArrays(PrimitiveType.Lines, 0, _count);
+        _gl.DrawArrays(_primitive, 0, _count);
     }
 
     public void Dispose()

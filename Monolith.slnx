@@ -4,4 +4,7 @@
     <Project Path="src/Monolith.Core/Monolith.Core.csproj" />
     <Project Path="src/Monolith.Rendering/Monolith.Rendering.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Monolith.Core.Tests/Monolith.Core.Tests.csproj" />
+  </Folder>
 </Solution>

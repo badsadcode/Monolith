@@ -206,6 +206,11 @@
     <Setter Property="HorizontalContentAlignment" Value="Right" />
   </Style>
 
+  <Style Selector="TextBlock.label">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+  </Style>
+
   <!-- Outliner rows -->
   <Style Selector="TreeViewItem">
     <Setter Property="MinHeight" Value="28" />

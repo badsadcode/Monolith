@@ -2,6 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vp="using:Monolith.App.Viewport"
         xmlns:ic="using:Monolith.App.Icons"
+        xmlns:ctl="using:Monolith.App.Controls"
+        xmlns:vm="using:Monolith.App"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="Monolith.App.MainWindow"
         Title="Monolith"
@@ -34,27 +36,49 @@
             <MenuItem Header="Quit" Click="Quit_Click" InputGesture="Ctrl+Q" />
           </MenuItem>
           <MenuItem Header="Edit">
-            <MenuItem Header="Undo" IsEnabled="False" InputGesture="Ctrl+Z" Icon="{ic:IconFor act-undo}" />
-            <MenuItem Header="Redo" IsEnabled="False" InputGesture="Ctrl+Shift+Z" Icon="{ic:IconFor act-redo}" />
+            <MenuItem Name="UndoMenu" Header="Undo" Click="Undo_Click" InputGesture="Ctrl+Z" Icon="{ic:IconFor act-undo}" />
+            <MenuItem Name="RedoMenu" Header="Redo" Click="Redo_Click" InputGesture="Ctrl+Shift+Z" Icon="{ic:IconFor act-redo}" />
             <Separator />
-            <MenuItem Header="Duplicate" IsEnabled="False" InputGesture="Shift+D" Icon="{ic:IconFor act-duplicate}" />
-            <MenuItem Header="Delete" IsEnabled="False" InputGesture="X" Icon="{ic:IconFor act-delete}" />
+            <MenuItem Header="Move" Click="Grab_Click" InputGesture="G" Icon="{ic:IconFor tool-move}" />
+            <MenuItem Header="Clear Location" Click="ClearLocation_Click" InputGesture="Alt+G" />
+            <MenuItem Header="Duplicate" Click="Duplicate_Click" InputGesture="Shift+D" Icon="{ic:IconFor act-duplicate}" />
+            <MenuItem Header="Delete" Click="Delete_Click" InputGesture="X" Icon="{ic:IconFor act-delete}" />
             <Separator />
-            <MenuItem Header="Preferences…" IsEnabled="False" Icon="{ic:IconFor act-settings}" />
+            <MenuItem Header="Rename" Click="Rename_Click" InputGesture="F2" />
+            <Separator />
+            <MenuItem Header="Select With" Icon="{ic:IconFor act-settings}">
+              <MenuItem Name="SelectRightMenu" Header="Right Mouse Button" ToggleType="Radio" GroupName="selbtn" Click="SelectWith_Click" />
+              <MenuItem Name="SelectLeftMenu" Header="Left Mouse Button" ToggleType="Radio" GroupName="selbtn" Click="SelectWith_Click" />
+            </MenuItem>
           </MenuItem>
           <MenuItem Header="View">
-            <MenuItem Header="Frame All" Click="FrameAll_Click" InputGesture="Home" Icon="{ic:IconFor view-frame}" />
+            <MenuItem Header="Frame Selected" Click="FrameSelected_Click" InputGesture="Decimal" Icon="{ic:IconFor view-frame}" />
+            <MenuItem Header="Frame All" Click="FrameAll_Click" InputGesture="Home" />
             <MenuItem Header="Show Grid" Click="ToggleGrid_Click" Icon="{ic:IconFor view-grid}" />
             <Separator />
             <MenuItem Header="Front" Click="ViewFront_Click" InputGesture="NumPad1" />
             <MenuItem Header="Right" Click="ViewRight_Click" InputGesture="NumPad3" />
             <MenuItem Header="Top" Click="ViewTop_Click" InputGesture="NumPad7" />
+            <MenuItem Header="Perspective / Orthographic" Click="ToggleOrtho_Click" InputGesture="NumPad5" Icon="{ic:IconFor view-perspective}" />
           </MenuItem>
-          <MenuItem Header="Add" IsEnabled="False" />
+          <MenuItem Header="Select">
+            <MenuItem Header="All" Click="SelectAll_Click" InputGesture="A" />
+            <MenuItem Header="None" Click="SelectNone_Click" InputGesture="Alt+A" />
+            <MenuItem Header="Invert" Click="SelectInvert_Click" InputGesture="Ctrl+I" />
+            <Separator />
+            <MenuItem Header="Hide Selected" Click="Hide_Click" InputGesture="H" Icon="{ic:IconFor eye-hidden}" />
+            <MenuItem Header="Hide Others" Click="HideOthers_Click" InputGesture="Shift+H" />
+            <MenuItem Header="Show All" Click="RevealAll_Click" InputGesture="Alt+H" Icon="{ic:IconFor eye-visible}" />
+          </MenuItem>
+          <MenuItem Header="Add">
+            <MenuItem Header="Cube" Click="AddCube_Click" InputGesture="Shift+A" Icon="{ic:IconFor tool-add-primitive}" />
+            <MenuItem Header="Plane" Click="AddPlane_Click" Icon="{ic:IconFor obj-mesh}" />
+          </MenuItem>
           <MenuItem Header="Mesh" IsEnabled="False" />
           <MenuItem Header="UV" IsEnabled="False" />
           <MenuItem Header="Texture" IsEnabled="False" />
           <MenuItem Header="Help">
+            <MenuItem Header="Shortcuts" Click="Help_Click" InputGesture="F1" />
             <MenuItem Header="About Monolith" Click="About_Click" />
           </MenuItem>
         </Menu>
@@ -105,20 +129,20 @@
       <!-- Tool strip (brief §1). Only Select is real so far; the rest are placeholders. -->
       <Border Grid.Column="0" Classes="panel" Padding="5" Margin="0,0,8,0" VerticalAlignment="Stretch">
         <StackPanel>
-          <RadioButton Classes="tool" GroupName="tool" IsChecked="True" ToolTip.Tip="Select"><ic:Icon Kind="tool-select" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Box select (B)"><ic:Icon Kind="tool-select-box" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Lasso select"><ic:Icon Kind="tool-select-lasso" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" Name="SelectTool" IsChecked="True" Click="Tool_Click" ToolTip.Tip="Select (click or drag; Shift adds)"><ic:Icon Kind="tool-select" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Box select (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-select-box" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Lasso select (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-select-lasso" /></RadioButton>
           <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Move (G)"><ic:Icon Kind="tool-move" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Rotate (R)"><ic:Icon Kind="tool-rotate" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Scale (S)"><ic:Icon Kind="tool-scale" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Transform"><ic:Icon Kind="tool-transform" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" Name="MoveTool" Click="Tool_Click" ToolTip.Tip="Move (drag the arrows; G moves anytime)"><ic:Icon Kind="tool-move" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Rotate (R) (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-rotate" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Scale (S) (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-scale" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Transform (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-transform" /></RadioButton>
           <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Add object"><ic:Icon Kind="tool-add-primitive" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Paint"><ic:Icon Kind="tool-paint" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Add object (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-add-primitive" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Paint (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-paint" /></RadioButton>
           <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Annotate"><ic:Icon Kind="tool-annotate" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" ToolTip.Tip="Measure"><ic:Icon Kind="tool-measure" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Annotate (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-annotate" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Measure (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-measure" /></RadioButton>
         </StackPanel>
       </Border>
 
@@ -142,8 +166,23 @@
                   </StackPanel>
                 </Border>
                 <Button Classes="flat" Content="View" Click="FrameAll_Click" ToolTip.Tip="Frame all (Home)" />
-                <Button Classes="flat" Content="Select" IsEnabled="False" />
-                <Button Classes="flat" Content="Add" IsEnabled="False" />
+                <Button Classes="flat" Content="Select">
+                  <Button.Flyout>
+                    <MenuFlyout>
+                      <MenuItem Header="All" Click="SelectAll_Click" InputGesture="A" />
+                      <MenuItem Header="None" Click="SelectNone_Click" InputGesture="Alt+A" />
+                      <MenuItem Header="Invert" Click="SelectInvert_Click" InputGesture="Ctrl+I" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
+                <Button Classes="flat" Content="Add">
+                  <Button.Flyout>
+                    <MenuFlyout>
+                      <MenuItem Header="Cube" Click="AddCube_Click" Icon="{ic:IconFor tool-add-primitive}" />
+                      <MenuItem Header="Plane" Click="AddPlane_Click" Icon="{ic:IconFor obj-mesh}" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
                 <Button Classes="flat" Content="Mesh" IsEnabled="False" />
               </StackPanel>
 
@@ -168,10 +207,16 @@
 
           <vp:ViewportControl Grid.Row="1" Name="Viewport" />
 
+          <!-- Box select rectangle, positioned from code -->
+          <Canvas Grid.Row="1" IsHitTestVisible="False" ClipToBounds="True">
+            <Border Name="SelectionBox" IsVisible="False" BorderThickness="1" CornerRadius="2"
+                    BorderBrush="{StaticResource AccentLightBrush}" Background="#228B5CF6" />
+          </Canvas>
+
           <!-- Overlays drawn on top of the 3D view -->
           <StackPanel Grid.Row="1" Margin="14,10" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <TextBlock Text="User Perspective" FontWeight="SemiBold" />
-            <TextBlock Text="(1) Scene Collection | Cube" Classes="muted" FontSize="12" />
+            <TextBlock Name="ViewNameText" Text="User Perspective" FontWeight="SemiBold" />
+            <TextBlock Name="ViewportInfo" Classes="muted" FontSize="12" />
           </StackPanel>
           <Button Grid.Row="1" Classes="icon" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Top"
                   Click="FrameAll_Click" ToolTip.Tip="Frame all (Home)"><ic:Icon Kind="view-frame" /></Button>
@@ -198,27 +243,34 @@
         <Border Grid.Row="0" Classes="panel" Padding="10" Margin="0,0,0,8">
           <StackPanel Spacing="6">
             <TextBlock Text="Scene" Classes="section" Margin="4,0,0,2" />
-            <TreeView>
-              <TreeViewItem IsExpanded="True">
-                <TreeViewItem.Header>
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <ic:Icon Kind="obj-collection" Width="15" Height="15" Foreground="{StaticResource MutedBrush}" />
-                    <TextBlock Text="Scene Collection" />
-                  </StackPanel>
-                </TreeViewItem.Header>
-                <TreeViewItem IsSelected="True">
-                  <TreeViewItem.Header>
-                    <DockPanel>
-                      <ic:Icon DockPanel.Dock="Right" Kind="eye-visible" Width="15" Height="15" Margin="8,0" ToolTip.Tip="Visible" />
-                      <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ic:Icon Kind="obj-mesh" Width="15" Height="15" />
-                        <TextBlock Text="Cube" />
-                      </StackPanel>
-                    </DockPanel>
-                  </TreeViewItem.Header>
-                </TreeViewItem>
-              </TreeViewItem>
-            </TreeView>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="6,2,0,2">
+              <ic:Icon Kind="obj-collection" Width="15" Height="15" Foreground="{StaticResource MutedBrush}" />
+              <TextBlock Text="Scene Collection" />
+            </StackPanel>
+            <ListBox Name="Outliner" SelectionMode="Multiple" MaxHeight="260" Background="Transparent"
+                     SelectionChanged="Outliner_SelectionChanged">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="Padding" Value="22,4,4,4" />
+                  <Setter Property="MinHeight" Value="28" />
+                  <Setter Property="CornerRadius" Value="6" />
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:OutlinerItem">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon" Width="26" Height="22" Click="Visibility_Click"
+                            ToolTip.Tip="Show / hide">
+                      <ic:Icon Kind="{Binding EyeIcon}" Width="15" Height="15" />
+                    </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Opacity="{Binding Opacity}">
+                      <ic:Icon Kind="obj-mesh" Width="15" Height="15" />
+                      <TextBlock Text="{Binding Name}" />
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
           </StackPanel>
         </Border>
 
@@ -237,26 +289,27 @@
 
             <StackPanel Spacing="10" Margin="0,4,0,0">
               <TextBlock Text="Object" Classes="section" />
-              <Grid ColumnDefinitions="70,*,*,*" RowDefinitions="Auto,Auto,Auto">
-                <Grid.Styles>
-                  <Style Selector="TextBox.value"><Setter Property="Margin" Value="2" /><Setter Property="IsReadOnly" Value="True" /></Style>
-                  <Style Selector="TextBlock.label"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Foreground" Value="{StaticResource MutedBrush}" /></Style>
-                </Grid.Styles>
-                <TextBlock Grid.Row="0" Classes="label" Text="Location" />
-                <TextBox Grid.Row="0" Grid.Column="1" Classes="value" Text="0 m" />
-                <TextBox Grid.Row="0" Grid.Column="2" Classes="value" Text="1 m" />
-                <TextBox Grid.Row="0" Grid.Column="3" Classes="value" Text="0 m" />
-                <TextBlock Grid.Row="1" Classes="label" Text="Rotation" />
-                <TextBox Grid.Row="1" Grid.Column="1" Classes="value" Text="0°" />
-                <TextBox Grid.Row="1" Grid.Column="2" Classes="value" Text="0°" />
-                <TextBox Grid.Row="1" Grid.Column="3" Classes="value" Text="0°" />
-                <TextBlock Grid.Row="2" Classes="label" Text="Scale" />
-                <TextBox Grid.Row="2" Grid.Column="1" Classes="value" Text="1" />
-                <TextBox Grid.Row="2" Grid.Column="2" Classes="value" Text="1" />
-                <TextBox Grid.Row="2" Grid.Column="3" Classes="value" Text="1" />
-              </Grid>
-              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                         Text="Read-only for now. Editing comes with the selection and transform tools." />
+              <StackPanel Name="ObjectProperties" Spacing="6">
+                <Grid ColumnDefinitions="70,*">
+                  <TextBlock Classes="label" Text="Name" />
+                  <TextBox Grid.Column="1" Name="NameBox" Classes="value" HorizontalContentAlignment="Left" Margin="2"
+                           KeyDown="NameBox_KeyDown" LostFocus="NameBox_LostFocus" />
+                </Grid>
+                <Grid ColumnDefinitions="70,*">
+                  <TextBlock Classes="label" Text="Location" />
+                  <ctl:Vector3Editor Grid.Column="1" Name="LocationEditor" Unit="m" />
+                </Grid>
+                <Grid ColumnDefinitions="70,*">
+                  <TextBlock Classes="label" Text="Rotation" />
+                  <ctl:Vector3Editor Grid.Column="1" Name="RotationEditor" Unit="°" Format="0.#" />
+                </Grid>
+                <Grid ColumnDefinitions="70,*">
+                  <TextBlock Classes="label" Text="Scale" />
+                  <ctl:Vector3Editor Grid.Column="1" Name="ScaleEditor" />
+                </Grid>
+              </StackPanel>
+              <TextBlock Name="NoSelectionText" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="False"
+                         Text="Nothing selected. Click an object in the viewport or the list above." />
             </StackPanel>
           </DockPanel>
         </Border>
