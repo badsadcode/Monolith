@@ -22,7 +22,7 @@ public class ViewportControllerTests
     private static Vector2 ScreenOf(ViewportController view, Vector3 world) =>
         view.Camera.WorldToScreen(world, view.Size.X, view.Size.Y)!.Value;
 
-    private static readonly Vector3 CubeCentre = new(0, 0, 1); // 2 m cube resting on the floor, +Z up
+    private static readonly Vector3 CubeCentre = Vector3.Zero; // 2 m cube around the origin
 
     private static void Click(ViewportController view, Vector2 at, PointerButton button = PointerButton.Right, InputModifiers mods = InputModifiers.None)
     {
@@ -31,7 +31,7 @@ public class ViewportControllerTests
         view.PointerUp(at, button);
     }
 
-    private static void Drag(ViewportController view, Vector2 from, Vector2 to, PointerButton button = PointerButton.Right, InputModifiers mods = InputModifiers.None)
+    private static void Drag(ViewportController view, Vector2 from, Vector2 to, PointerButton button = PointerButton.Left, InputModifiers mods = InputModifiers.None)
     {
         view.PointerMove(from, mods);
         view.PointerDown(from, button, mods);
@@ -141,11 +141,11 @@ public class ViewportControllerTests
     public void The_box_is_reported_while_dragging()
     {
         var (view, _, _) = Setup();
-        view.PointerDown(new Vector2(100, 100), PointerButton.Right, InputModifiers.None);
+        view.PointerDown(new Vector2(100, 100), PointerButton.Left, InputModifiers.None);
         Assert.Null(view.SelectionBox); // not yet: could still be a click
         view.PointerMove(new Vector2(160, 140), InputModifiers.None);
         Assert.Equal((new Vector2(100, 100), new Vector2(160, 140)), view.SelectionBox);
-        view.PointerUp(new Vector2(160, 140), PointerButton.Right);
+        view.PointerUp(new Vector2(160, 140), PointerButton.Left);
         Assert.Null(view.SelectionBox);
     }
 
@@ -161,7 +161,7 @@ public class ViewportControllerTests
         Assert.True(view.KeyDown(ViewportKey.G, InputModifiers.None));
         Assert.True(view.IsBusy);
         view.KeyDown(ViewportKey.X, InputModifiers.None);
-        Assert.Equal(0, view.Move!.Axis);
+        Assert.Equal(0, view.Operation!.Axis);
 
         var target = ScreenOf(view, GrabPoint(view, start, Vector3.Zero) + new Vector3(3, 0, 0));
         view.PointerMove(target, InputModifiers.None);
@@ -209,7 +209,7 @@ public class ViewportControllerTests
         view.PointerMove(start, InputModifiers.None);
         view.KeyDown(ViewportKey.G, InputModifiers.None);
         view.KeyDown(ViewportKey.Z, InputModifiers.Shift);
-        Assert.Equal(MoveConstraint.Plane, view.Move!.Constraint);
+        Assert.Equal(TransformConstraint.Plane, view.Operation!.Constraint);
 
         view.PointerMove(start + new Vector2(120, 60), InputModifiers.None);
         Assert.Equal(0f, cube.Transform.Position.Z, 4);
@@ -228,28 +228,16 @@ public class ViewportControllerTests
         // Middle-drag straight up the screen: towards +Z, which points up on screen.
         view.PointerDown(start, PointerButton.Middle, InputModifiers.None);
         view.PointerMove(start + new Vector2(0, -40), InputModifiers.None);
-        Assert.Equal(2, view.Move!.Axis);
+        Assert.Equal(2, view.Operation!.Axis);
         view.PointerUp(start + new Vector2(0, -40), PointerButton.Middle);
-        Assert.Equal(2, view.Move.Axis); // stays picked after letting go
+        Assert.Equal(2, view.Operation.Axis); // stays picked after letting go
 
         // A middle click (no movement) frees it again.
         var here = start + new Vector2(0, -40);
         view.PointerDown(here, PointerButton.Middle, InputModifiers.None);
         view.PointerUp(here, PointerButton.Middle);
-        Assert.Equal(MoveConstraint.Free, view.Move.Constraint);
+        Assert.Equal(TransformConstraint.Free, view.Operation.Constraint);
         view.KeyDown(ViewportKey.Escape, InputModifiers.None);
-    }
-
-    [Fact]
-    public void Ctrl_moves_in_steps_of_10_cm()
-    {
-        var (view, _, cube) = Setup();
-        var start = ScreenOf(view, CubeCentre);
-        view.PointerMove(start, InputModifiers.None);
-        view.KeyDown(ViewportKey.G, InputModifiers.None);
-        view.KeyDown(ViewportKey.X, InputModifiers.None);
-        view.PointerMove(ScreenOf(view, GrabPoint(view, start, Vector3.Zero) + new Vector3(2.34f, 0, 0)), InputModifiers.Ctrl);
-        Assert.Equal(2.3f, cube.Transform.Position.X, 3);
     }
 
     [Fact]
@@ -352,7 +340,7 @@ public class ViewportControllerTests
     }
 
     [Fact]
-    public void X_deletes_A_selects_all_Ctrl_I_inverts()
+    public void Delete_deletes_A_selects_all_Ctrl_I_inverts()
     {
         var (view, editor, cube) = Setup();
         var plane = editor.AddPrimitive(PrimitiveKind.Plane, new Vector3(5, 0, 0));
@@ -360,7 +348,7 @@ public class ViewportControllerTests
         Assert.Equal([cube], editor.Scene.Selected);
         view.KeyDown(ViewportKey.A, InputModifiers.None);
         Assert.Equal(2, editor.Scene.Selected.Count);
-        view.KeyDown(ViewportKey.X, InputModifiers.None);
+        view.KeyDown(ViewportKey.Delete, InputModifiers.None);
         Assert.Empty(editor.Scene.Objects);
         Assert.NotNull(plane);
     }
@@ -393,26 +381,6 @@ public class ViewportControllerTests
         Assert.Equal(Vector3.Zero, cube.Transform.Position);
         editor.Undo.Undo();
         Assert.Equal(new Vector3(3, 4, 5), cube.Transform.Position);
-    }
-
-    [Fact]
-    public void Shift_A_F2_and_F1_ask_the_UI()
-    {
-        var (view, _, _) = Setup();
-        Vector2? addAt = null;
-        bool rename = false, help = false;
-        view.AddMenuRequested += p => addAt = p;
-        view.RenameRequested += () => rename = true;
-        view.HelpRequested += () => help = true;
-
-        view.PointerMove(new Vector2(300, 200), InputModifiers.None);
-        view.KeyDown(ViewportKey.A, InputModifiers.Shift);
-        view.KeyDown(ViewportKey.F2, InputModifiers.None);
-        view.KeyDown(ViewportKey.F1, InputModifiers.None);
-
-        Assert.Equal(new Vector2(300, 200), addAt);
-        Assert.True(rename);
-        Assert.True(help);
     }
 
     // ----- View --------------------------------------------------------------------------

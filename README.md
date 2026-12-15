@@ -28,24 +28,12 @@ Requires the .NET 10 SDK.
 dotnet run --project src/Monolith.App
 ```
 
-Monolith feels like Blender (and like NoorMesh): Blender's keys, **+Z up** (the floor is X by Y, the front view
-looks from −Y; exports will convert to Noor Interchange's +Y up). One deliberate difference: **selection is on the
-right mouse button** by default, old-school Blender style. Switch it in Edit › Select With. F1 shows every shortcut.
+Monolith works like Blender's Object Mode: the same keys, mouse, 3D cursor, pivot points and numbers
+(`BlenderParityTests` checks results recorded from Blender itself). **+Z is up**, and the origin of a new object is in
+its middle; exports will convert to Noor Interchange's +Y up.
 
-| Action | Keys |
-|---|---|
-| Select / add or remove | Right-click / Shift + right-click (empty space deselects) |
-| Box select | Right-drag (Shift adds, Ctrl takes away) |
-| Select all / none / invert | A / Alt + A / Ctrl + I |
-| Move | G, then X / Y / Z (axis) or Shift + X / Y / Z (plane), or hold the middle button and move towards an axis; type a number for metres; Ctrl for 0.1 m steps; left-click or Enter confirms, right-click or Esc cancels |
-| Move with the gizmo | Move tool, then drag an arrow (one axis) or the centre box (free) with the left button |
-| Add / duplicate / delete | Shift + A / Shift + D / X or Delete |
-| Clear location / rename | Alt + G / F2 |
-| Hide / show all / hide others | H / Alt + H / Shift + H |
-| Undo / redo | Ctrl + Z / Ctrl + Shift + Z (or Ctrl + Y) |
-| Orbit / pan / zoom | Middle drag (or Alt + left drag) / Shift + middle drag / wheel |
-| Frame selected / everything | Numpad . / Home |
-| Front / right / top (Ctrl: opposite) / perspective ↔ orthographic | Numpad 1 / 3 / 7 / 5 |
+It starts with Blender's *select with right* keymap: right-click selects, right-drag moves, left-click places the
+3D cursor, left-drag box-selects. Edit › Select With switches to the left button. **F1 lists every shortcut.**
 
 ### Tests
 

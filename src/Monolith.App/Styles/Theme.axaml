@@ -198,7 +198,7 @@
   <!-- Property rows -->
   <Style Selector="TextBox.value">
     <Setter Property="MinHeight" Value="26" />
-    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="Padding" Value="4,3" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="Background" Value="{StaticResource PanelRaisedBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />

@@ -39,11 +39,6 @@
             <MenuItem Name="UndoMenu" Header="Undo" Click="Undo_Click" InputGesture="Ctrl+Z" Icon="{ic:IconFor act-undo}" />
             <MenuItem Name="RedoMenu" Header="Redo" Click="Redo_Click" InputGesture="Ctrl+Shift+Z" Icon="{ic:IconFor act-redo}" />
             <Separator />
-            <MenuItem Header="Move" Click="Grab_Click" InputGesture="G" Icon="{ic:IconFor tool-move}" />
-            <MenuItem Header="Clear Location" Click="ClearLocation_Click" InputGesture="Alt+G" />
-            <MenuItem Header="Duplicate" Click="Duplicate_Click" InputGesture="Shift+D" Icon="{ic:IconFor act-duplicate}" />
-            <MenuItem Header="Delete" Click="Delete_Click" InputGesture="X" Icon="{ic:IconFor act-delete}" />
-            <Separator />
             <MenuItem Header="Rename" Click="Rename_Click" InputGesture="F2" />
             <Separator />
             <MenuItem Header="Select With" Icon="{ic:IconFor act-settings}">
@@ -74,7 +69,16 @@
             <MenuItem Header="Cube" Click="AddCube_Click" InputGesture="Shift+A" Icon="{ic:IconFor tool-add-primitive}" />
             <MenuItem Header="Plane" Click="AddPlane_Click" Icon="{ic:IconFor obj-mesh}" />
           </MenuItem>
-          <MenuItem Header="Mesh" IsEnabled="False" />
+          <MenuItem Header="Object">
+            <MenuItem Header="Move" Click="Move_Click" InputGesture="G" Icon="{ic:IconFor tool-move}" />
+            <MenuItem Header="Rotate" Click="Rotate_Click" InputGesture="R" Icon="{ic:IconFor tool-rotate}" />
+            <MenuItem Header="Scale" Click="Scale_Click" InputGesture="S" Icon="{ic:IconFor tool-scale}" />
+            <Separator />
+            <MenuItem Header="Duplicate" Click="Duplicate_Click" InputGesture="Shift+D" Icon="{ic:IconFor act-duplicate}" />
+            <MenuItem Header="Delete" Click="Delete_Click" InputGesture="Delete" Icon="{ic:IconFor act-delete}" />
+            <Separator />
+            <MenuItem Header="All Object Actions…" Click="ObjectMenu_Click" InputGesture="W" />
+          </MenuItem>
           <MenuItem Header="UV" IsEnabled="False" />
           <MenuItem Header="Texture" IsEnabled="False" />
           <MenuItem Header="Help">
@@ -124,18 +128,18 @@
     </StackPanel>
 
     <!-- ===== Main area: tools | viewport | side panel ===== -->
-    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,320" Margin="12,0,12,8">
+    <Grid Grid.Row="2" Name="MainArea" ColumnDefinitions="Auto,*,Auto,320" Margin="12,0,12,8">
 
-      <!-- Tool strip (brief §1). Only Select is real so far; the rest are placeholders. -->
-      <Border Grid.Column="0" Classes="panel" Padding="5" Margin="0,0,8,0" VerticalAlignment="Stretch">
+      <!-- Tool strip (brief §1), T shows or hides it. Greyed-out tools are placeholders. -->
+      <Border Grid.Column="0" Name="ToolStrip" Classes="panel" Padding="5" Margin="0,0,8,0" VerticalAlignment="Stretch">
         <StackPanel>
-          <RadioButton Classes="tool" GroupName="tool" Name="SelectTool" IsChecked="True" Click="Tool_Click" ToolTip.Tip="Select (click or drag; Shift adds)"><ic:Icon Kind="tool-select" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" Name="SelectTool" IsChecked="True" Click="Tool_Click" ToolTip.Tip="Select Box (drag; Shift adds, Ctrl takes away)"><ic:Icon Kind="tool-select" /></RadioButton>
           <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Box select (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-select-box" /></RadioButton>
           <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Lasso select (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-select-lasso" /></RadioButton>
           <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
           <RadioButton Classes="tool" GroupName="tool" Name="MoveTool" Click="Tool_Click" ToolTip.Tip="Move (drag the arrows; G moves anytime)"><ic:Icon Kind="tool-move" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Rotate (R) (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-rotate" /></RadioButton>
-          <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Scale (S) (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-scale" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" Name="RotateTool" Click="Tool_Click" ToolTip.Tip="Rotate (drag the rings; R rotates anytime)"><ic:Icon Kind="tool-rotate" /></RadioButton>
+          <RadioButton Classes="tool" GroupName="tool" Name="ScaleTool" Click="Tool_Click" ToolTip.Tip="Scale (drag the handles; S scales anytime)"><ic:Icon Kind="tool-scale" /></RadioButton>
           <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Transform (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-transform" /></RadioButton>
           <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,6" />
           <RadioButton Classes="tool" GroupName="tool" IsEnabled="False" ToolTip.Tip="Add object (coming soon)" ToolTip.ShowOnDisabled="True"><ic:Icon Kind="tool-add-primitive" /></RadioButton>
@@ -183,10 +187,19 @@
                     </MenuFlyout>
                   </Button.Flyout>
                 </Button>
-                <Button Classes="flat" Content="Mesh" IsEnabled="False" />
+                <Button Classes="flat" Content="Object" Name="ObjectMenuButton" Click="ObjectMenu_Click" ToolTip.Tip="Object menu (W)" />
               </StackPanel>
 
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="flat" Name="PivotButton" Click="PivotButton_Click" ToolTip.Tip="Pivot point: what rotating and scaling happen about (.)">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Name="PivotText" Text="Median Point" VerticalAlignment="Center" />
+                    <ic:Icon Kind="chevron-down" Width="12" Height="12" />
+                  </StackPanel>
+                </Button>
+                <Border Classes="segment">
+                  <ToggleButton Classes="icon" Name="SnapToggle" Click="SnapToggle_Click" ToolTip.Tip="Snap moves to whole metres (Shift+Tab). Ctrl does the opposite while moving."><ic:Icon Kind="tool-snap" /></ToggleButton>
+                </Border>
                 <Border Classes="segment">
                   <StackPanel Orientation="Horizontal">
                     <ToggleButton Classes="icon" Name="GridToggle" IsChecked="True" Click="GridToggle_Click" ToolTip.Tip="Grid"><ic:Icon Kind="view-grid" /></ToggleButton>
@@ -213,6 +226,9 @@
                     BorderBrush="{StaticResource AccentLightBrush}" Background="#228B5CF6" />
           </Canvas>
 
+          <!-- Pie menus (snap, pivot, shading), over everything in the view while open -->
+          <ctl:PieMenu Grid.Row="1" Name="Pie" ZIndex="10" />
+
           <!-- Overlays drawn on top of the 3D view -->
           <StackPanel Grid.Row="1" Margin="14,10" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
             <TextBlock Name="ViewNameText" Text="User Perspective" FontWeight="SemiBold" />
@@ -236,10 +252,10 @@
         </Grid>
       </Border>
 
-      <GridSplitter Grid.Column="2" Width="8" Background="Transparent" ResizeDirection="Columns" />
+      <GridSplitter Grid.Column="2" Name="SidebarSplitter" Width="8" Background="Transparent" ResizeDirection="Columns" />
 
-      <!-- Side panel: outliner + properties -->
-      <Grid Grid.Column="3" RowDefinitions="Auto,*">
+      <!-- Side panel: outliner + properties (N shows or hides it) -->
+      <Grid Grid.Column="3" Name="Sidebar" RowDefinitions="Auto,*">
         <Border Grid.Row="0" Classes="panel" Padding="10" Margin="0,0,0,8">
           <StackPanel Spacing="6">
             <TextBlock Text="Scene" Classes="section" Margin="4,0,0,2" />
@@ -309,7 +325,12 @@
                 </Grid>
               </StackPanel>
               <TextBlock Name="NoSelectionText" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="False"
-                         Text="Nothing selected. Click an object in the viewport or the list above." />
+                         Text="Nothing selected. Pick an object in the viewport or the list above." />
+              <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,4" />
+              <Grid ColumnDefinitions="70,*" ToolTip.Tip="Where new objects appear. Snap it or the selection with Shift+S.">
+                <TextBlock Classes="label" Text="3D Cursor" />
+                <ctl:Vector3Editor Grid.Column="1" Name="CursorEditor" Unit="m" />
+              </Grid>
             </StackPanel>
           </DockPanel>
         </Border>

@@ -23,7 +23,7 @@ public sealed class SceneObject
     public int Id { get; }
 
     public string Name { get; set; }
-    public Mesh Mesh { get; }
+    public Mesh Mesh { get; set; }
     public Transform Transform { get; set; }
     public bool Visible { get; set; } = true;
 

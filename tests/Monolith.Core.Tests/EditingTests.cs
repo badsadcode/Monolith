@@ -32,7 +32,7 @@ public class EditingTests
         var editor = Editor.WithDefaultScene();
         var cube = editor.Scene.Objects[0];
         var move = new MoveOperation(editor.Scene, RayTo(Vector3.Zero), -Vector3.UnitZ, axis: 0);
-        move.Update(RayTo(new Vector3(2.4f, 0, 0)), snap: 1f);
+        move.Update(RayTo(new Vector3(2.4f, 0, 0)), step: 1f);
         Assert.Equal(2f, cube.Transform.Position.X, 3);
     }
 

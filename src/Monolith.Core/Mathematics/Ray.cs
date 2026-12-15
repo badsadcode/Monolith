@@ -25,6 +25,14 @@ public readonly record struct Ray
         return t >= 0 ? t : null;
     }
 
+    /// <summary>The point on a plane, even behind the origin (orthographic rays start far back); null if parallel.</summary>
+    public Vector3? IntersectPlaneBothWays(Vector3 pointOnPlane, Vector3 normal)
+    {
+        float denom = Vector3.Dot(Direction, normal);
+        if (MathF.Abs(denom) < 1e-6f) return null;
+        return At(Vector3.Dot(pointOnPlane - Origin, normal) / denom);
+    }
+
     /// <summary>
     /// For the infinite line <c>point + s * axis</c>, the s of the point closest to this ray.
     /// Null when the ray runs (almost) parallel to the line, where "closest" is meaningless.

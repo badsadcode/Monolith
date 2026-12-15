@@ -21,7 +21,7 @@ public sealed class Editor
     public Scene Scene { get; } = new();
     public UndoStack Undo { get; }
 
-    /// <summary>A fresh document: one 2 m cube at the origin, selected.</summary>
+    /// <summary>A fresh document: one 2 m cube around the world origin, selected, as Blender starts.</summary>
     public static Editor WithDefaultScene()
     {
         var editor = new Editor();
@@ -31,8 +31,8 @@ public sealed class Editor
         return editor;
     }
 
-    /// <summary>Add a primitive at <paramref name="position"/> and make it the only selection.</summary>
-    public SceneObject AddPrimitive(PrimitiveKind kind, Vector3 position = default)
+    /// <summary>Add a primitive at the 3D cursor (or <paramref name="position"/>) and make it the only selection.</summary>
+    public SceneObject AddPrimitive(PrimitiveKind kind, Vector3? position = null)
     {
         Undo.Record($"Add {kind}");
         var mesh = kind switch
@@ -40,10 +40,22 @@ public sealed class Editor
             PrimitiveKind.Plane => Primitives.Plane(2f),
             _ => Primitives.Cube(2f),
         };
-        var obj = new SceneObject(Scene.UniqueName(kind.ToString()), mesh, Transform.At(position));
+        var obj = new SceneObject(Scene.UniqueName(kind.ToString()), mesh, Transform.At(position ?? Scene.Cursor));
         Scene.Add(obj);
         Scene.Select(obj);
         return obj;
+    }
+
+    /// <summary>
+    /// Change the selection as an undo step of its own, as Blender does. Nothing is recorded when
+    /// the selection ends up the same.
+    /// </summary>
+    public void ChangeSelection(Action<Scene> change)
+    {
+        var before = Scene.Capture();
+        change(Scene);
+        if (!before.Selected.ToHashSet().SetEquals(Scene.Selected) || before.Active != Scene.Active)
+            Undo.Record("Select", before);
     }
 
     public bool DeleteSelected()
@@ -122,7 +134,94 @@ public sealed class Editor
     }
 
     /// <summary>Alt+G: selected objects back to the origin.</summary>
-    public bool ClearLocation() => ChangeSelected("Clear location", t => t with { Position = System.Numerics.Vector3.Zero });
+    public bool ClearLocation() => ChangeSelected("Clear location", t => t with { Position = Vector3.Zero });
+
+    /// <summary>Alt+R: selected objects turned back straight.</summary>
+    public bool ClearRotation() => ChangeSelected("Clear rotation", t => t with { RotationDegrees = Vector3.Zero });
+
+    /// <summary>Alt+S: selected objects back to their original size.</summary>
+    public bool ClearScale() => ChangeSelected("Clear scale", t => t with { Scale = Vector3.One });
+
+    // ----- Snap menu (Shift+S) -----------------------------------------------------------
+
+    public void CursorToWorldOrigin() => Scene.SetCursor(Vector3.Zero);
+    public void CursorToGrid() => Scene.SetCursor(OnGrid(Scene.Cursor));
+    public void CursorToSelected() { if (Scene.SelectionMedian() is { } m) Scene.SetCursor(m); }
+    public void CursorToActive() { if (Scene.Active is { } a) Scene.SetCursor(a.Transform.Position); }
+    public bool SelectionToGrid() => ChangeSelected("Selection to grid", t => t with { Position = OnGrid(t.Position) });
+
+    /// <summary>Put every selected object on the cursor, or with <paramref name="keepOffset"/> move them there as a group.</summary>
+    public bool SelectionToCursor(bool keepOffset)
+    {
+        var target = Scene.Cursor;
+        var offset = target - (Scene.SelectionMedian() ?? target);
+        return ChangeSelected("Selection to cursor", t => t with { Position = keepOffset ? t.Position + offset : target });
+    }
+
+    public bool SelectionToActive() =>
+        Scene.Active is { } a && ChangeSelected("Selection to active", t => t with { Position = a.Transform.Position });
+
+    private static Vector3 OnGrid(Vector3 p) => new(MathF.Round(p.X), MathF.Round(p.Y), MathF.Round(p.Z));
+
+    // ----- Set Origin and Apply: the mesh changes so the object looks the same ------------
+
+    /// <summary>Move the objects' origins to the middle of their geometry.</summary>
+    public bool OriginToGeometry() => SetOrigin("Origin to geometry", o => Vector3.Transform(o.Mesh.Median(), o.Transform.Matrix));
+
+    /// <summary>Move the objects' origins to the 3D cursor (at the base, say, so an asset stands on it).</summary>
+    public bool OriginToCursor() => SetOrigin("Origin to 3D cursor", _ => Scene.Cursor);
+
+    /// <summary>Move the geometry so its middle is on the origin, which stays put.</summary>
+    public bool GeometryToOrigin()
+    {
+        if (Scene.Selected.Count == 0) return false;
+        Undo.Record("Geometry to origin");
+        foreach (var o in Scene.SelectedInOrder) o.Mesh = o.Mesh.Transformed(Matrix4x4.CreateTranslation(-o.Mesh.Median()));
+        Scene.NotifyTransformsChanged();
+        return true;
+    }
+
+    private bool SetOrigin(string label, Func<SceneObject, Vector3> origin) =>
+        Rebase(label, o => o.Transform with { Position = origin(o) });
+
+    /// <summary>Ctrl+A: bake the chosen parts of the transform into the mesh and reset them.</summary>
+    public bool ApplyTransform(bool location, bool rotation, bool scale)
+    {
+        string label = (location, rotation, scale) switch
+        {
+            (true, true, true) => "Apply all transforms",
+            (true, false, false) => "Apply location",
+            (false, true, false) => "Apply rotation",
+            (false, false, true) => "Apply scale",
+            _ => "Apply transforms",
+        };
+        return Rebase(label, o => new Transform(
+            location ? Vector3.Zero : o.Transform.Position,
+            rotation ? Vector3.Zero : o.Transform.RotationDegrees,
+            scale ? Vector3.One : o.Transform.Scale));
+    }
+
+    /// <summary>Give objects a new transform while their geometry stays exactly where it is in the world.</summary>
+    private bool Rebase(string label, Func<SceneObject, Transform> target)
+    {
+        var changes = new List<(SceneObject Object, Transform To, Matrix4x4 Bake)>();
+        foreach (var o in Scene.SelectedInOrder)
+        {
+            var to = target(o);
+            // An object flattened to 0 can't keep that 0 while its mesh is reworked: leave it alone.
+            if (to == o.Transform || !Matrix4x4.Invert(to.Matrix, out var back)) continue;
+            changes.Add((o, to, o.Transform.Matrix * back));
+        }
+        if (changes.Count == 0) return false;
+        Undo.Record(label);
+        foreach (var (o, to, bake) in changes)
+        {
+            o.Mesh = o.Mesh.Transformed(bake);
+            o.Transform = to;
+        }
+        Scene.NotifyTransformsChanged();
+        return true;
+    }
 
     private bool ChangeSelected(string label, Func<Transform, Transform> change)
     {

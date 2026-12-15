@@ -34,7 +34,12 @@ public partial class MainWindow : Window
         ApplySelectButton(_settings.SelectWithRight);
         Viewport.SelectionBoxChanged += ShowSelectionBox;
         Viewport.Controller.ViewNameChanged += name => ViewNameText.Text = name;
-        Viewport.Controller.AddMenuRequested += ShowAddMenuAtMouse;
+        Viewport.Controller.MenuRequested += OpenMenu;
+        Viewport.Controller.ToolbarToggled += () => ToolStrip.IsVisible = !ToolStrip.IsVisible;
+        Viewport.Controller.SidebarToggled += ToggleSidebar;
+        Viewport.Controller.WireframeToggled += () => SetWireframe(WireframeButton.IsChecked != true);
+        Viewport.Controller.SnappingChanged += () => SnapToggle.IsChecked = Viewport.Controller.Snapping;
+        Pie.Closed += () => Viewport.Focus();
         Viewport.Controller.RenameRequested += StartRename;
         Viewport.Controller.HelpRequested += () => ShowHelp();
         Scene.Changed += OnSceneChanged;
@@ -43,6 +48,7 @@ public partial class MainWindow : Window
         LocationEditor.ValueCommitted += v => EditActive(t => t with { Position = v });
         RotationEditor.ValueCommitted += v => EditActive(t => t with { RotationDegrees = v });
         ScaleEditor.ValueCommitted += v => EditActive(t => t with { Scale = v });
+        CursorEditor.ValueCommitted += Scene.SetCursor;
 
         ViewportHint.Text = DefaultHint;
         Viewport.StatusChanged += s => ViewportHint.Text = s ?? DefaultHint;
@@ -67,6 +73,11 @@ public partial class MainWindow : Window
     {
         if (change.HasFlag(SceneChange.Objects)) RebuildOutliner();
         if (change.HasFlag(SceneChange.Selection) || change.HasFlag(SceneChange.Objects)) SyncOutlinerSelection();
+        if (change.HasFlag(SceneChange.Cursor))
+        {
+            CursorEditor.Value = Scene.Cursor;
+            PivotText.Text = Pivots.First(p => p.Pivot == Scene.PivotPoint).Name;
+        }
         RefreshProperties();
         RefreshStats();
     }
@@ -93,7 +104,7 @@ public partial class MainWindow : Window
         if (_syncingOutliner || Outliner.SelectedItems is null) return;
         var chosen = Outliner.SelectedItems.OfType<OutlinerItem>().Select(i => i.Object).Where(o => o.Visible).ToList();
         var clicked = e.AddedItems.OfType<OutlinerItem>().LastOrDefault()?.Object;
-        Scene.SetSelection(chosen, clicked is not null && chosen.Contains(clicked) ? clicked : Scene.Active);
+        _editor.ChangeSelection(s => s.SetSelection(chosen, clicked is not null && chosen.Contains(clicked) ? clicked : s.Active));
     }
 
     private void Visibility_Click(object? sender, RoutedEventArgs e)
@@ -157,8 +168,8 @@ public partial class MainWindow : Window
     // ----- Selection button, box select, add menu, rename, help --------------------------
 
     private string DefaultHint => _settings.SelectWithRight
-        ? "Right-click: select (drag: box)   ·   G: move   ·   Shift+A: add   ·   Shift+D: duplicate   ·   X: delete   ·   H: hide   ·   Middle drag: orbit   ·   F1: shortcuts"
-        : "Click: select (drag: box)   ·   G: move   ·   Shift+A: add   ·   Shift+D: duplicate   ·   X: delete   ·   H: hide   ·   Middle drag: orbit   ·   F1: shortcuts";
+        ? "Right: select, drag to move   ·   Left: 3D cursor, drag to box select   ·   G / R / S: move / rotate / scale   ·   Shift+A: add   ·   Shift+S: snap   ·   F1: shortcuts"
+        : "Left: select, drag to box select   ·   Shift+Right: 3D cursor   ·   G / R / S: move / rotate / scale   ·   Shift+A: add   ·   Shift+S: snap   ·   F1: shortcuts";
 
     private void ApplySelectButton(bool right)
     {
@@ -183,26 +194,6 @@ public partial class MainWindow : Window
         Canvas.SetTop(SelectionBox, r.Y);
         SelectionBox.Width = r.Width;
         SelectionBox.Height = r.Height;
-    }
-
-    /// <summary>Shift+A: the Add menu right under the mouse, as in Blender.</summary>
-    private void ShowAddMenuAtMouse(System.Numerics.Vector2 at)
-    {
-        var menu = new ContextMenu
-        {
-            Placement = PlacementMode.AnchorAndGravity,
-            PlacementRect = new Avalonia.Rect(at.X, at.Y, 1, 1),
-            Items =
-            {
-                new MenuItem { Header = "Add", IsEnabled = false },
-                new MenuItem { Header = "Cube", Icon = new Icons.Icon { Kind = "tool-add-primitive", Width = 16, Height = 16 } },
-                new MenuItem { Header = "Plane", Icon = new Icons.Icon { Kind = "obj-mesh", Width = 16, Height = 16 } },
-            },
-        };
-        ((MenuItem)menu.Items[1]!).Click += AddCube_Click;
-        ((MenuItem)menu.Items[2]!).Click += AddPlane_Click;
-        menu.Closed += (_, _) => Viewport.Focus();
-        menu.Open(Viewport);
     }
 
     private void StartRename()
@@ -232,35 +223,43 @@ public partial class MainWindow : Window
 
     private void Undo_Click(object? sender, RoutedEventArgs e) => _editor.Undo.Undo();
     private void Redo_Click(object? sender, RoutedEventArgs e) => _editor.Undo.Redo();
-    private void SelectAll_Click(object? sender, RoutedEventArgs e) => Scene.SelectAll();
-    private void SelectNone_Click(object? sender, RoutedEventArgs e) => Scene.ClearSelection();
-    private void SelectInvert_Click(object? sender, RoutedEventArgs e) => Scene.InvertSelection();
+    private void SelectAll_Click(object? sender, RoutedEventArgs e) => _editor.ChangeSelection(s => s.SelectAll());
+    private void SelectNone_Click(object? sender, RoutedEventArgs e) => _editor.ChangeSelection(s => s.ClearSelection());
+    private void SelectInvert_Click(object? sender, RoutedEventArgs e) => _editor.ChangeSelection(s => s.InvertSelection());
     private void Hide_Click(object? sender, RoutedEventArgs e) => _editor.HideSelected();
     private void HideOthers_Click(object? sender, RoutedEventArgs e) => _editor.HideUnselected();
     private void RevealAll_Click(object? sender, RoutedEventArgs e) => _editor.RevealAll();
-    private void ClearLocation_Click(object? sender, RoutedEventArgs e) => _editor.ClearLocation();
     private void Rename_Click(object? sender, RoutedEventArgs e) => StartRename();
     private void Help_Click(object? sender, RoutedEventArgs e) => ShowHelp();
     private void Delete_Click(object? sender, RoutedEventArgs e) => _editor.DeleteSelected();
 
-    private void Grab_Click(object? sender, RoutedEventArgs e)
+    private void Move_Click(object? sender, RoutedEventArgs e) => BeginTransform(TransformKind.Move);
+    private void Rotate_Click(object? sender, RoutedEventArgs e) => BeginTransform(TransformKind.Rotate);
+    private void Scale_Click(object? sender, RoutedEventArgs e) => BeginTransform(TransformKind.Scale);
+
+    private void BeginTransform(TransformKind kind)
     {
-        Viewport.Focus();
-        Viewport.Controller.BeginGrab();
+        Viewport.Focus(); // so X/Y/Z, numbers and Enter reach it
+        Viewport.Controller.Begin(kind);
     }
 
-    private void Duplicate_Click(object? sender, RoutedEventArgs e)
+    private void Duplicate_Click(object? sender, RoutedEventArgs e) => Duplicate();
+
+    private void Duplicate()
     {
-        if (_editor.DuplicateSelected().Count == 0) return;
         Viewport.Focus();
-        Viewport.Controller.BeginGrab();
+        Viewport.Controller.DuplicateAndMove();
     }
 
     private void AddCube_Click(object? sender, RoutedEventArgs e) => _editor.AddPrimitive(PrimitiveKind.Cube);
     private void AddPlane_Click(object? sender, RoutedEventArgs e) => _editor.AddPrimitive(PrimitiveKind.Plane);
 
     private void Tool_Click(object? sender, RoutedEventArgs e) =>
-        Viewport.Controller.Tool = MoveTool.IsChecked == true ? ViewportTool.Move : ViewportTool.Select;
+        Viewport.Controller.Tool =
+            MoveTool.IsChecked == true ? ViewportTool.Move
+            : RotateTool.IsChecked == true ? ViewportTool.Rotate
+            : ScaleTool.IsChecked == true ? ViewportTool.Scale
+            : ViewportTool.Select;
 
     private void GridToggle_Click(object? sender, RoutedEventArgs e) =>
         Viewport.ShowGrid = GridToggle.IsChecked == true;

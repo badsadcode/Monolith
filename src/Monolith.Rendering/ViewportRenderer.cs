@@ -1,6 +1,7 @@
 using System.Numerics;
 using Monolith.Core.Editing;
 using Monolith.Core.Geometry;
+using Monolith.Core.Mathematics;
 using Monolith.Core.Scenes;
 using Silk.NET.OpenGL;
 
@@ -13,19 +14,24 @@ public enum SelectionState { None, Selected, Active }
 /// <summary>One object to draw this frame.</summary>
 public readonly record struct RenderItem(Mesh Mesh, Matrix4x4 World, SelectionState Selection);
 
-/// <summary>The move gizmo, if shown: where, how big (metres), and which handle is highlighted.</summary>
-public readonly record struct GizmoDraw(Vector3 Pivot, float Size, GizmoHandle Hot);
+/// <summary>The gizmo, if shown: which one, where, how big (metres), and which handle is highlighted.</summary>
+public readonly record struct GizmoDraw(TransformKind Kind, Vector3 Pivot, float Size, GizmoHandle Hot);
 
-/// <summary>Everything the renderer needs for one frame. Built by the host from the scene.</summary>
+/// <summary>
+/// Everything the renderer needs for one frame. Built by the host from the scene.
+/// ViewportHeight is in the host's units (not pixels), for things with a fixed size on screen.
+/// </summary>
 public sealed record FrameDescription(
     IReadOnlyList<RenderItem> Items,
     OrbitCamera Camera,
     GizmoDraw? Gizmo = null,
-    (Vector3 Through, int Axis)? ConstraintLine = null);
+    IReadOnlyList<GuideLine>? GuideLines = null,
+    Vector3? Cursor = null,
+    float ViewportHeight = 1f);
 
 /// <summary>
 /// Draws one 3D viewport: gradient background, meshes (solid + edge overlay, tinted when
-/// selected), the ground grid, and the move gizmo on top. Knows nothing about Avalonia: the
+/// selected), the ground grid, and the transform gizmo on top. Knows nothing about Avalonia: the
 /// host hands it a GL loader and a framebuffer to present into.
 ///
 /// Must be created, used and disposed on the thread that owns the GL context.
@@ -53,8 +59,9 @@ public sealed class ViewportRenderer : IDisposable
     private readonly ShaderProgram _background, _mesh, _lines;
     private readonly uint _emptyVao;
     private readonly GpuLines _grid;
-    private readonly GpuLines[] _gizmoArrows;
-    private readonly GpuLines _gizmoCenter;
+    private readonly GpuLines[] _moveArrows, _rotateRings, _scaleHandles;
+    private readonly GpuLines _moveCenter, _rotateViewRing, _rotateOccluder, _scaleRing;
+    private readonly GpuLines _cursorRing, _cursorCross;
     private readonly GpuLines[] _axisLines;
     private readonly OffscreenTarget _target;
 
@@ -80,12 +87,22 @@ public sealed class ViewportRenderer : IDisposable
         _emptyVao = _gl.GenVertexArray(); // core profiles refuse to draw with no VAO bound
         _grid = new GpuLines(_gl, BuildGrid(halfExtent: 50, spacing: 1f));
 
-        _gizmoArrows = [.. Enumerable.Range(0, 3).Select(a =>
-            new GpuLines(_gl, GizmoGeometry.Arrow(MoveOperation.AxisVector(a), AxisColors[a]), PrimitiveType.Triangles))];
-        _gizmoCenter = new GpuLines(_gl, GizmoGeometry.Box(MoveGizmo.CenterHalfSize, new Vector4(0.95f, 0.94f, 1f, 1f)), PrimitiveType.Triangles);
+        var white = new Vector4(0.95f, 0.94f, 1f, 1f);
+        GpuLines Shape(LineVertex[] triangles) => new(_gl, triangles, PrimitiveType.Triangles);
+        GpuLines[] PerAxis(Func<Vector3, Vector4, LineVertex[]> build) =>
+            [.. Enumerable.Range(0, 3).Select(a => Shape(build(TransformOperation.AxisVector(a), AxisColors[a])))];
+        _moveArrows = PerAxis(GizmoGeometry.Arrow);
+        _moveCenter = Shape(GizmoGeometry.Box(TransformGizmo.CenterHalfSize, white));
+        _rotateRings = PerAxis((axis, color) => GizmoGeometry.Ring(axis, TransformGizmo.AxisRingRadius, color));
+        _rotateViewRing = Shape(GizmoGeometry.Ring(Vector3.UnitZ, TransformGizmo.ViewRingRadius, white));
+        _rotateOccluder = Shape(GizmoGeometry.RingOccluder());
+        _scaleHandles = PerAxis(GizmoGeometry.ScaleHandle);
+        _scaleRing = Shape(GizmoGeometry.Ring(Vector3.UnitZ, TransformGizmo.ScaleRingRadius, white));
+        _cursorRing = Shape(GizmoGeometry.CursorRing());
+        _cursorCross = new GpuLines(_gl, GizmoGeometry.CursorCross());
         _axisLines = [.. Enumerable.Range(0, 3).Select(a =>
         {
-            var dir = MoveOperation.AxisVector(a) * 1000f;
+            var dir = TransformOperation.AxisVector(a) * 1000f;
             var c = AxisColors[a] with { W = 0.8f };
             return new GpuLines(_gl, [new LineVertex(-dir, c), new LineVertex(dir, c)]);
         })];
@@ -130,6 +147,7 @@ public sealed class ViewportRenderer : IDisposable
             foreach (var item in frame.Items)
             {
                 _mesh.Set("uModel", item.World);
+                _mesh.Set("uNormalMatrix", Normals.Matrix(item.World));
                 _mesh.Set("uBaseColor", item.Selection == SelectionState.None
                     ? MeshColor
                     : Vector3.Lerp(MeshColor, SelectedTint, 0.35f));
@@ -156,8 +174,9 @@ public sealed class ViewportRenderer : IDisposable
         if (ShowGrid) DrawGrid(camera, viewProjection, cameraPosition);
 
         // 4. Overlays that must never be hidden by geometry.
-        if (frame.ConstraintLine is { } line) DrawConstraintLine(line.Through, line.Axis, viewProjection, cameraPosition);
-        if (frame.Gizmo is { } gizmo) DrawGizmo(gizmo, viewProjection, cameraPosition);
+        foreach (var line in frame.GuideLines ?? []) DrawGuideLine(line, viewProjection, cameraPosition);
+        if (frame.Cursor is { } cursor) DrawCursor(cursor, camera, frame.ViewportHeight, viewProjection, cameraPosition);
+        if (frame.Gizmo is { } gizmo) DrawGizmo(gizmo, camera, viewProjection, cameraPosition);
 
         _gl.BindVertexArray(0);
         ReleaseUnusedMeshes(frame.Items);
@@ -207,31 +226,92 @@ public sealed class ViewportRenderer : IDisposable
         _gl.Disable(EnableCap.Blend);
     }
 
-    private void DrawConstraintLine(Vector3 through, int axis, Matrix4x4 viewProjection, Vector3 cameraPosition)
+    private void DrawGuideLine(GuideLine line, Matrix4x4 viewProjection, Vector3 cameraPosition)
     {
         _gl.Disable(EnableCap.DepthTest);
         _gl.Enable(EnableCap.Blend);
         _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
         BeginLines(viewProjection, cameraPosition, 1e6f, 2e6f);
-        _lines.Set("uModel", Matrix4x4.CreateTranslation(through));
-        _axisLines[axis].Draw();
+        // The stored line lies along a world axis; this row of the matrix points it where it should go.
+        var d = line.Direction;
+        var p = line.Through;
+        var model = new Matrix4x4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, p.X, p.Y, p.Z, 1);
+        for (int i = 0; i < 3; i++) model[line.Axis, i] = d[i];
+        _lines.Set("uModel", model);
+        _axisLines[line.Axis].Draw();
         _gl.Disable(EnableCap.Blend);
         _gl.Enable(EnableCap.DepthTest);
     }
 
-    private void DrawGizmo(GizmoDraw gizmo, Matrix4x4 viewProjection, Vector3 cameraPosition)
+    /// <summary>The 3D cursor: always on top and always the same size on screen.</summary>
+    private void DrawCursor(Vector3 cursor, OrbitCamera camera, float viewportHeight, Matrix4x4 viewProjection, Vector3 cameraPosition)
     {
-        // Own depth range: arrows hide each other correctly but nothing in the scene hides them.
+        const float radiusOnScreen = 9f;
+        _gl.Disable(EnableCap.DepthTest);
+        BeginLines(viewProjection, cameraPosition, 1e6f, 2e6f);
+        float size = camera.WorldSizeForPixels(cursor, radiusOnScreen, viewportHeight);
+        var place = Matrix4x4.CreateScale(size) * Matrix4x4.CreateTranslation(cursor);
+        _lines.Set("uModel", place);
+        _cursorCross.Draw();
+        _lines.Set("uModel", FacingViewer(camera) * place);
+        _cursorRing.Draw();
+        _gl.Enable(EnableCap.DepthTest);
+    }
+
+    /// <summary>Turns shapes that face +Z towards the viewer.</summary>
+    private static Matrix4x4 FacingViewer(OrbitCamera camera)
+    {
+        var (right, up) = camera.ScreenAxes;
+        var back = -camera.Forward;
+        return new Matrix4x4(
+            right.X, right.Y, right.Z, 0,
+            up.X, up.Y, up.Z, 0,
+            back.X, back.Y, back.Z, 0,
+            0, 0, 0, 1);
+    }
+
+    private void DrawGizmo(GizmoDraw gizmo, OrbitCamera camera, Matrix4x4 viewProjection, Vector3 cameraPosition)
+    {
+        // Own depth range: parts hide each other correctly but nothing in the scene hides them.
         _gl.Clear(ClearBufferMask.DepthBufferBit);
         BeginLines(viewProjection, cameraPosition, 1e6f, 2e6f);
-        _lines.Set("uModel", Matrix4x4.CreateScale(gizmo.Size) * Matrix4x4.CreateTranslation(gizmo.Pivot));
-        for (int a = 0; a < 3; a++)
+
+        var place = Matrix4x4.CreateScale(gizmo.Size) * Matrix4x4.CreateTranslation(gizmo.Pivot);
+        var facing = FacingViewer(camera) * place; // for the white rings
+
+        void Part(GpuLines part, GizmoHandle handle, Matrix4x4 model)
         {
-            _lines.Set("uTint", gizmo.Hot == (GizmoHandle)(a + 1) ? GizmoHotColor : Vector4.Zero);
-            _gizmoArrows[a].Draw();
+            _lines.Set("uModel", model);
+            _lines.Set("uTint", gizmo.Hot == handle ? GizmoHotColor : Vector4.Zero);
+            part.Draw();
         }
-        _lines.Set("uTint", gizmo.Hot == GizmoHandle.Center ? GizmoHotColor : Vector4.Zero);
-        _gizmoCenter.Draw();
+        void AxisParts(GpuLines[] parts)
+        {
+            for (int a = 0; a < 3; a++) Part(parts[a], (GizmoHandle)(a + 1), place);
+        }
+
+        switch (gizmo.Kind)
+        {
+            case TransformKind.Move:
+                AxisParts(_moveArrows);
+                Part(_moveCenter, GizmoHandle.Center, place);
+                break;
+
+            case TransformKind.Rotate:
+                _gl.ColorMask(false, false, false, false);
+                Part(_rotateOccluder, GizmoHandle.None, place);
+                _gl.ColorMask(true, true, true, true);
+                for (int a = 0; a < 3; a++)
+                    if (TransformGizmo.RingVisible(camera, gizmo.Pivot, a))
+                        Part(_rotateRings[a], (GizmoHandle)(a + 1), place);
+                Part(_rotateViewRing, GizmoHandle.Center, facing);
+                break;
+
+            case TransformKind.Scale:
+                AxisParts(_scaleHandles);
+                Part(_scaleRing, GizmoHandle.Center, facing);
+                break;
+        }
         _lines.Set("uTint", Vector4.Zero);
     }
 
@@ -264,8 +344,8 @@ public sealed class ViewportRenderer : IDisposable
         foreach (var gpu in _gpuMeshes.Values) gpu.Dispose();
         _gpuMeshes.Clear();
         _grid.Dispose();
-        foreach (var g in _gizmoArrows) g.Dispose();
-        _gizmoCenter.Dispose();
+        foreach (var part in (GpuLines[])[.. _moveArrows, .. _rotateRings, .. _scaleHandles, _moveCenter, _rotateViewRing, _rotateOccluder, _scaleRing, _cursorRing, _cursorCross])
+            part.Dispose();
         foreach (var l in _axisLines) l.Dispose();
         _target.Dispose();
         _gl.DeleteVertexArray(_emptyVao);

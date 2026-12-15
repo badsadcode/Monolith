@@ -16,10 +16,13 @@ public sealed class OrbitCamera
     public float Distance { get; set; } = 8f;
 
     /// <summary>Turn around the vertical (Z) axis. 0 = looking from −Y (front), π/2 = from +X (right).</summary>
-    public float Yaw { get; set; } = MathF.PI / 4f;
+    public float Yaw { get; set; } = 1.1549f; // Blender's opening view
 
-    /// <summary>Elevation above the floor: 0 = level, positive = looking down from above.</summary>
-    public float Pitch { get; set; } = 0.5f;
+    /// <summary>
+    /// Elevation above the floor: 0 = level, π/2 = straight down. It may go past that: orbiting
+    /// over the top leaves the view upside down, as Blender's turntable does.
+    /// </summary>
+    public float Pitch { get; set; } = 0.462f;
 
     /// <summary>Orthographic (no perspective) instead of perspective. Numpad 5 toggles it.</summary>
     public bool Orthographic { get; set; }
@@ -28,24 +31,29 @@ public sealed class OrbitCamera
     public float Near { get; set; } = 0.05f;
     public float Far { get; set; } = 1000f;
 
-    public const float PitchLimit = 1.55f; // just shy of straight up/down, avoids a flipped view
     private const float MinDistance = 0.1f;
     private const float MaxDistance = 500f;
 
-    public Vector3 Position
+    public Vector3 Position => Target - Forward * Distance;
+
+    /// <summary>
+    /// World to camera. Built from the view's own directions rather than a "look at" with a fixed
+    /// up, which would break down when looking straight up or down.
+    /// </summary>
+    public Matrix4x4 View
     {
         get
         {
-            float cosPitch = MathF.Cos(Pitch);
-            var offset = new Vector3(
-                cosPitch * MathF.Sin(Yaw),
-                -cosPitch * MathF.Cos(Yaw),
-                MathF.Sin(Pitch));
-            return Target + offset * Distance;
+            var (r, u) = ScreenAxes;
+            var back = -Forward;
+            var p = Position;
+            return new Matrix4x4(
+                r.X, u.X, back.X, 0,
+                r.Y, u.Y, back.Y, 0,
+                r.Z, u.Z, back.Z, 0,
+                -Vector3.Dot(r, p), -Vector3.Dot(u, p), -Vector3.Dot(back, p), 1);
         }
     }
-
-    public Matrix4x4 View => Matrix4x4.CreateLookAt(Position, Target, Vector3.UnitZ);
 
     /// <summary>Height of the visible area at the target's distance (also the orthographic view height).</summary>
     private float ViewHeightAtTarget => 2f * Distance * MathF.Tan(FieldOfView / 2f);
@@ -66,7 +74,25 @@ public sealed class OrbitCamera
     public OrbitCamera Clone() => (OrbitCamera)MemberwiseClone();
 
     /// <summary>Unit vector the camera looks along.</summary>
-    public Vector3 Forward => Vector3.Normalize(Target - Position);
+    public Vector3 Forward => new(
+        -MathF.Cos(Pitch) * MathF.Sin(Yaw),
+        MathF.Cos(Pitch) * MathF.Cos(Yaw),
+        -MathF.Sin(Pitch));
+
+    public bool UpsideDown => MathF.Cos(Pitch) < -1e-4f;
+
+    /// <summary>The directions that point right and up on screen.</summary>
+    public (Vector3 Right, Vector3 Up) ScreenAxes
+    {
+        get
+        {
+            var right = new Vector3(MathF.Cos(Yaw), MathF.Sin(Yaw), 0);
+            return (right, Vector3.Cross(right, Forward));
+        }
+    }
+
+    /// <summary>Unit vector from a point to the viewer (the same everywhere when orthographic).</summary>
+    public Vector3 TowardsEye(Vector3 point) => Orthographic ? -Forward : Vector3.Normalize(Position - point);
 
     /// <summary>
     /// The ray from the camera through a point in the viewport. Coordinates in any consistent
@@ -109,9 +135,9 @@ public sealed class OrbitCamera
     /// <summary>Rotate around the target. Deltas are in pixels.</summary>
     public void Orbit(float dxPixels, float dyPixels)
     {
-        const float speed = 0.008f;
+        const float speed = 0.4f * MathF.PI / 180f; // Blender's turntable sensitivity
         Yaw -= dxPixels * speed;
-        Pitch = Math.Clamp(Pitch + dyPixels * speed, -PitchLimit, PitchLimit);
+        Pitch += dyPixels * speed;
     }
 
     /// <summary>Slide the target across the screen plane. Deltas in pixels, so the
@@ -121,17 +147,14 @@ public sealed class OrbitCamera
         if (viewportHeightPixels <= 0) return;
 
         float worldPerPixel = ViewHeightAtTarget / viewportHeightPixels;
-        var forward = Forward;
-        var right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitZ));
-        var up = Vector3.Cross(right, forward);
-
+        var (right, up) = ScreenAxes;
         Target += (-right * dxPixels + up * dyPixels) * worldPerPixel;
     }
 
     /// <summary>Positive steps move closer.</summary>
     public void Zoom(float steps)
     {
-        Distance = Math.Clamp(Distance * MathF.Pow(0.85f, steps), MinDistance, MaxDistance);
+        Distance = Math.Clamp(Distance * MathF.Pow(1.2f, -steps), MinDistance, MaxDistance);
     }
 
     /// <summary>Centre on a bounding box and back off far enough to see all of it.</summary>

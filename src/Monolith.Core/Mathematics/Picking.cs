@@ -13,7 +13,7 @@ public static class Picking
     /// </summary>
     public static float? RayMesh(Ray ray, Mesh mesh, Matrix4x4 world)
     {
-        if (!Matrix4x4.Invert(world, out var toLocal)) return null; // zero scale: nothing to hit
+        if (!Matrix4x4.Invert(world, out var toLocal)) return RayFlattened(ray, mesh, world);
 
         // Move the ray into the mesh's own space instead of moving every vertex into world space.
         // The direction is deliberately not re-normalised, so t stays a world-space distance.
@@ -31,6 +31,17 @@ public static class Picking
             if (RayTriangle(origin, dir, p[idx[i]], p[idx[i + 1]], p[idx[i + 2]]) is { } t && (best is null || t < best))
                 best = t;
         }
+        return best;
+    }
+
+    /// <summary>An object scaled to 0 along an axis has no way back into its own space: test it in the world instead.</summary>
+    private static float? RayFlattened(Ray ray, Mesh mesh, Matrix4x4 world)
+    {
+        var p = mesh.Positions.Select(v => Vector3.Transform(v, world)).ToArray();
+        float? best = null;
+        for (int i = 0; i < mesh.Indices.Length; i += 3)
+            if (RayTriangle(ray.Origin, ray.Direction, p[mesh.Indices[i]], p[mesh.Indices[i + 1]], p[mesh.Indices[i + 2]]) is { } t && (best is null || t < best))
+                best = t;
         return best;
     }
 

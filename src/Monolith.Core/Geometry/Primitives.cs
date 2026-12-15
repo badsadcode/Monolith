@@ -3,27 +3,26 @@ using System.Numerics;
 namespace Monolith.Core.Geometry;
 
 /// <summary>
-/// Built-in shapes. Axes as in Blender: +Z up, the floor is X by Y. Game assets usually have
-/// their origin at the base (so they sit on the floor when placed at z = 0), so primitives are
-/// built resting on the floor, centred in X and Y.
+/// Built-in shapes. Axes as in Blender: +Z up, the floor is X by Y. As in Blender, the
+/// origin is in the middle of the shape, so it scales and turns evenly in every direction. For a
+/// game asset that should stand on its origin, use Set Origin > Origin to 3D Cursor.
 /// </summary>
 public static class Primitives
 {
     /// <summary>
-    /// A cube resting on the floor. Each face gets its own four vertices so it can have a flat
+    /// A cube around its origin. Each face gets its own four vertices so it can have a flat
     /// normal (24 GPU vertices, 8 logical corners).
     /// </summary>
     public static Mesh Cube(float size = 2f)
     {
         float h = size / 2f;
-        var centre = new Vector3(0, 0, h);
         var faces = new[] { Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ }
-            .Select(n => (n, Square(centre + n * h, n, h)))
+            .Select(n => (n, Square(n * h, n, h)))
             .ToArray();
         return FromQuads(faces, logicalVertices: 8, logicalEdges: 12);
     }
 
-    /// <summary>A flat square on the floor, facing up (+Z).</summary>
+    /// <summary>A flat square around its origin, facing up (+Z).</summary>
     public static Mesh Plane(float size = 2f)
     {
         (Vector3, Vector3[])[] faces = [(Vector3.UnitZ, Square(Vector3.Zero, Vector3.UnitZ, size / 2f))];

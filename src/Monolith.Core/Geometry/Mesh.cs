@@ -36,6 +36,32 @@ public sealed class Mesh
 
     public int TriangleCount => Indices.Length / 3;
 
+    /// <summary>A copy with every point moved by <paramref name="m"/>. Mirroring flips the faces so they still face outward.</summary>
+    public Mesh Transformed(Matrix4x4 m)
+    {
+        var normalMatrix = Mathematics.Normals.Matrix(m);
+        var indices = (uint[])Indices.Clone();
+        if (m.GetDeterminant() < 0)
+            for (int i = 0; i < indices.Length; i += 3) (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
+        return new Mesh
+        {
+            Positions = [.. Positions.Select(p => Vector3.Transform(p, m))],
+            Normals = [.. Normals.Select(n => Vector3.TransformNormal(n, normalMatrix) is var t && t.LengthSquared() > 0 ? Vector3.Normalize(t) : n)],
+            Indices = indices,
+            EdgeIndices = EdgeIndices,
+            LogicalVertexCount = LogicalVertexCount,
+            LogicalEdgeCount = LogicalEdgeCount,
+            FaceCount = FaceCount,
+        };
+    }
+
+    /// <summary>The average of the distinct corner points: what Blender calls the geometry's median.</summary>
+    public Vector3 Median()
+    {
+        var corners = Positions.Distinct().ToList();
+        return corners.Aggregate(Vector3.Zero, (a, b) => a + b) / corners.Count;
+    }
+
     public (Vector3 Min, Vector3 Max) Bounds()
     {
         var min = new Vector3(float.MaxValue);

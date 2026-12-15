@@ -10,11 +10,11 @@ public class PickingTests
     [Fact]
     public void Ray_straight_down_hits_top_of_cube()
     {
-        // Cube rests on the floor, 2 m tall: top face at z = 2 (+Z is up).
+        // 2 m cube around the origin: top face at z = 1 (+Z is up).
         var ray = new Ray(new Vector3(0, 0, 10), -Vector3.UnitZ);
         var d = Picking.RayMesh(ray, Primitives.Cube(2f), Matrix4x4.Identity);
         Assert.NotNull(d);
-        Assert.Equal(8f, d!.Value, 3);
+        Assert.Equal(9f, d!.Value, 3);
     }
 
     [Fact]
@@ -27,12 +27,12 @@ public class PickingTests
     [Fact]
     public void Picking_respects_object_transform_and_reports_world_distance()
     {
-        // Scaled 3x and moved 10 m along X: top face now at z = 6.
+        // Scaled 3x and moved 10 m along X: top face now at z = 3.
         var t = new Transform(new Vector3(10, 0, 0), Vector3.Zero, new Vector3(3));
         var ray = new Ray(new Vector3(10, 0, 20), -Vector3.UnitZ);
         var d = Picking.RayMesh(ray, Primitives.Cube(2f), t.Matrix);
         Assert.NotNull(d);
-        Assert.Equal(14f, d!.Value, 3);
+        Assert.Equal(17f, d!.Value, 3);
     }
 
     [Fact]
@@ -59,12 +59,12 @@ public class PickingTests
     }
 
     [Fact]
-    public void Primitives_are_Z_up_and_rest_on_the_floor_with_outward_normals()
+    public void Primitives_are_centred_on_their_origin_with_outward_normals()
     {
         var cube = Primitives.Cube(2f);
         var (min, max) = cube.Bounds();
-        Assert.Equal(new Vector3(-1, -1, 0), min);
-        Assert.Equal(new Vector3(1, 1, 2), max);
+        Assert.Equal(new Vector3(-1, -1, -1), min);
+        Assert.Equal(new Vector3(1, 1, 1), max);
 
         // Every triangle winds counter-clockwise seen from outside: its geometric normal agrees
         // with the stored normal.

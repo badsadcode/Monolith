@@ -11,8 +11,12 @@ public enum SceneChange
     Objects = 1,     // added, removed, renamed, shown/hidden
     Selection = 2,
     Transforms = 4,
-    All = Objects | Selection | Transforms,
+    Cursor = 8,      // the 3D cursor or the pivot point setting
+    All = Objects | Selection | Transforms | Cursor,
 }
+
+/// <summary>What rotating and scaling happen about (the . key), in Blender's words.</summary>
+public enum PivotPoint { BoundingBoxCenter, Cursor, IndividualOrigins, MedianPoint, ActiveElement }
 
 /// <summary>
 /// The objects in the document plus the current selection. Blender-style selection:
@@ -32,6 +36,26 @@ public sealed class Scene
     public IReadOnlyList<SceneObject> Objects => _objects;
     public IReadOnlyCollection<SceneObject> Selected => _selected;
     public SceneObject? Active { get; private set; }
+
+    /// <summary>
+    /// The 3D cursor: where new objects appear, and a pivot point. As in Blender, undo leaves it
+    /// where it is.
+    /// </summary>
+    public Vector3 Cursor { get; private set; }
+
+    public PivotPoint PivotPoint { get; private set; } = PivotPoint.MedianPoint;
+
+    public void SetCursor(Vector3 position)
+    {
+        Cursor = position;
+        Notify(SceneChange.Cursor);
+    }
+
+    public void SetPivotPoint(PivotPoint pivot)
+    {
+        PivotPoint = pivot;
+        Notify(SceneChange.Cursor);
+    }
 
     public bool IsSelected(SceneObject obj) => _selected.Contains(obj);
 
@@ -115,14 +139,49 @@ public sealed class Scene
     /// <summary>Call after changing an object's Name or Visible directly.</summary>
     public void NotifyObjectsChanged() => Notify(SceneChange.Objects);
 
-    /// <summary>Centre of the selection (average of object origins): where the move gizmo sits.</summary>
+    /// <summary>
+    /// The point the selection turns and scales about, and where the gizmo sits. Individual
+    /// origins have no single point, so this gives the median for the mouse and gizmo.
+    /// </summary>
     public Vector3? SelectionPivot()
+    {
+        if (_selected.Count == 0) return null;
+        switch (PivotPoint)
+        {
+            case PivotPoint.Cursor:
+                return Cursor;
+            case PivotPoint.ActiveElement when Active is { } active && _selected.Contains(active):
+                return active.Transform.Position;
+            case PivotPoint.BoundingBoxCenter:
+                var min = new Vector3(float.MaxValue);
+                var max = new Vector3(float.MinValue);
+                foreach (var o in _selected)
+                {
+                    min = Vector3.Min(min, o.Transform.Position);
+                    max = Vector3.Max(max, o.Transform.Position);
+                }
+                return (min + max) / 2f;
+            default:
+                return SelectionMedian();
+        }
+    }
+
+    /// <summary>The average of the selected objects' origins.</summary>
+    public Vector3? SelectionMedian()
     {
         if (_selected.Count == 0) return null;
         var sum = Vector3.Zero;
         foreach (var o in _selected) sum += o.Transform.Position;
         return sum / _selected.Count;
     }
+
+    /// <summary>Every visible object hit by the ray, nearest first.</summary>
+    public IReadOnlyList<SceneObject> PickAll(Ray ray) =>
+        [.. _objects.Where(o => o.Visible)
+            .Select(o => (Object: o, Distance: Picking.RayMesh(ray, o.Mesh, o.Transform.Matrix)))
+            .Where(h => h.Distance is not null)
+            .OrderBy(h => h.Distance)
+            .Select(h => h.Object)];
 
     /// <summary>Nearest visible object hit by the ray, if any.</summary>
     public (SceneObject Object, float Distance)? Pick(Ray ray)
@@ -158,20 +217,21 @@ public sealed class Scene
 
     /// <summary>A copy of everything undo needs. Objects are kept by reference (meshes are shared).</summary>
     public sealed record State(
-        IReadOnlyList<(SceneObject Object, Transform Transform, string Name, bool Visible)> Objects,
+        IReadOnlyList<(SceneObject Object, Geometry.Mesh Mesh, Transform Transform, string Name, bool Visible)> Objects,
         IReadOnlyList<SceneObject> Selected,
         SceneObject? Active);
 
     public State Capture() => new(
-        _objects.Select(o => (o, o.Transform, o.Name, o.Visible)).ToList(),
+        _objects.Select(o => (o, o.Mesh, o.Transform, o.Name, o.Visible)).ToList(),
         _selected.ToList(),
         Active);
 
     public void Restore(State state)
     {
         _objects.Clear();
-        foreach (var (obj, transform, name, visible) in state.Objects)
+        foreach (var (obj, mesh, transform, name, visible) in state.Objects)
         {
+            obj.Mesh = mesh;
             obj.Transform = transform;
             obj.Name = name;
             obj.Visible = visible;

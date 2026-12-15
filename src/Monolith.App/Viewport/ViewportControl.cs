@@ -98,8 +98,9 @@ public sealed class ViewportControl : OpenGlControlBase, ICustomHitTest
             }
         }
 
-        GizmoDraw? gizmo = Controller.Gizmo is { } g ? new GizmoDraw(g.Pivot, g.Size, g.Hot) : null;
-        return new FrameDescription(items, Controller.Camera.Clone(), gizmo, Controller.ConstraintLine);
+        GizmoDraw? gizmo = Controller.Gizmo is { } g ? new GizmoDraw(g.Kind, g.Pivot, g.Size, g.Hot) : null;
+        return new FrameDescription(items, Controller.Camera.Clone(), gizmo, Controller.GuideLines,
+            Controller.Editor?.Scene.Cursor, (float)Math.Max(Bounds.Height, 1));
     }
 
     protected override void OnOpenGlInit(GlInterface gl)
@@ -161,29 +162,25 @@ public sealed class ViewportControl : OpenGlControlBase, ICustomHitTest
 
     private static ViewportKey MapKey(Key key) => key switch
     {
-        Key.A => ViewportKey.A,
-        Key.D => ViewportKey.D,
-        Key.G => ViewportKey.G,
-        Key.H => ViewportKey.H,
-        Key.I => ViewportKey.I,
-        Key.X => ViewportKey.X,
-        Key.Y => ViewportKey.Y,
-        Key.Z => ViewportKey.Z,
+        >= Key.A and <= Key.Z => Enum.TryParse(key.ToString(), out ViewportKey letter) ? letter : ViewportKey.Other,
         Key.Delete => ViewportKey.Delete,
         Key.Back => ViewportKey.Backspace,
         Key.Enter => ViewportKey.Enter, // Key.Return is the same value
         Key.Space => ViewportKey.Space,
         Key.Escape => ViewportKey.Escape,
+        Key.Tab => ViewportKey.Tab,
         Key.Home => ViewportKey.Home,
         Key.F1 => ViewportKey.F1,
         Key.F2 => ViewportKey.F2,
         Key.LeftCtrl or Key.RightCtrl => ViewportKey.Ctrl,
+        Key.LeftShift or Key.RightShift => ViewportKey.Shift,
         >= Key.D0 and <= Key.D9 => ViewportKey.D0 + (key - Key.D0),
         Key.OemPeriod => ViewportKey.Period,
         Key.OemMinus => ViewportKey.Minus,
         >= Key.NumPad0 and <= Key.NumPad9 => ViewportKey.Numpad0 + (key - Key.NumPad0),
         Key.Decimal => ViewportKey.NumpadDecimal,
         Key.Subtract => ViewportKey.NumpadMinus,
+        Key.Add => ViewportKey.NumpadPlus,
         _ => ViewportKey.Other,
     };
 
@@ -191,37 +188,44 @@ public sealed class ViewportControl : OpenGlControlBase, ICustomHitTest
     {
         base.OnPointerPressed(e);
         Focus();
-        var point = e.GetCurrentPoint(this);
-        PointerButton? button = point.Properties.PointerUpdateKind switch
-        {
-            PointerUpdateKind.LeftButtonPressed => PointerButton.Left,
-            PointerUpdateKind.MiddleButtonPressed => PointerButton.Middle,
-            PointerUpdateKind.RightButtonPressed => PointerButton.Right,
-            _ => null,
-        };
-        if (button is null) return;
-        Controller.PointerDown(V(point.Position), button.Value, Mods(e.KeyModifiers));
-        if (Controller.WantsCapture) e.Pointer.Capture(this);
+        HandlePointer(e);
         e.Handled = true;
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        Controller.PointerMove(V(e.GetPosition(this)), Mods(e.KeyModifiers));
+        HandlePointer(e);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        var button = e.InitialPressMouseButton switch
+        HandlePointer(e);
+    }
+
+    /// <summary>
+    /// All three pointer events come through here. Avalonia only raises Pressed for the first
+    /// button down and Released for the last one up; a second button pressed meanwhile (the right
+    /// one to cancel a left drag, say) arrives as a Moved event, and only the update kind tells.
+    /// </summary>
+    private void HandlePointer(PointerEventArgs e)
+    {
+        var point = e.GetCurrentPoint(this);
+        var at = V(point.Position);
+        var mods = Mods(e.KeyModifiers);
+        switch (point.Properties.PointerUpdateKind)
         {
-            MouseButton.Middle => PointerButton.Middle,
-            MouseButton.Right => PointerButton.Right,
-            _ => PointerButton.Left,
-        };
-        Controller.PointerUp(V(e.GetPosition(this)), button);
-        if (!Controller.WantsCapture && e.Pointer.Captured == this) e.Pointer.Capture(null);
+            case PointerUpdateKind.LeftButtonPressed: Controller.PointerDown(at, PointerButton.Left, mods); break;
+            case PointerUpdateKind.MiddleButtonPressed: Controller.PointerDown(at, PointerButton.Middle, mods); break;
+            case PointerUpdateKind.RightButtonPressed: Controller.PointerDown(at, PointerButton.Right, mods); break;
+            case PointerUpdateKind.LeftButtonReleased: Controller.PointerUp(at, PointerButton.Left); break;
+            case PointerUpdateKind.MiddleButtonReleased: Controller.PointerUp(at, PointerButton.Middle); break;
+            case PointerUpdateKind.RightButtonReleased: Controller.PointerUp(at, PointerButton.Right); break;
+            default: Controller.PointerMove(at, mods); break;
+        }
+        if (Controller.WantsCapture && e.Pointer.Captured != this) e.Pointer.Capture(this);
+        else if (!Controller.WantsCapture && e.Pointer.Captured == this && e is PointerReleasedEventArgs) e.Pointer.Capture(null);
     }
 
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
